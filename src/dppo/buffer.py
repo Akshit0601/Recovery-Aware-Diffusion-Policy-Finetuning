@@ -35,7 +35,7 @@ class DPPORolloutBuffer:
     def _create_empty_episode(self) -> Dict[str, Any]:
         return {
             "obs_conds": [],       # s_t ∈ R³⁸
-            "rewards": [],         # r_t ∈ {0, 1}
+            "rewards": [],         # r_t = 1[success] (+ shaping γΦ(s')−Φ(s) if reward.shaping.enabled)
             "values": [],          # V(s_t)
             "dones": [],           # bool
             "denoising_steps": [], # List of lists of (a^k, k, a^{k-1}, mu_old, sigma_k)

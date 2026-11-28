@@ -53,6 +53,26 @@ disturbances:
       yaw_range_deg: [-35.0, 35.0]
       delay_steps: 5
 
+reward:
+  # Sparse task reward: 1 on the chunk where Lift succeeds, else 0.
+  # Optional potential-based shaping (Ng, Harada & Russell 1999), added per chunk:
+  #   F = γ·Φ(s') − Φ(s), γ = rl.gamma, Φ(terminal) = 0  → the optimal policy is unchanged.
+  # Φ is read from the MuJoCo state (src/dppo/trainer.py: _potential):
+  #   Φ = −w_xy·‖eef_xy − cube_xy‖ − w_tilt·(1 + ẑ_eef·ẑ_world) − w_yaw·(1 − cos4Δψ)/2
+  #       + w_lift·clip(cube height / success height, 0, 1) + w_grasp·1[grasped]
+  # Measured Φ ≈ −0.0…−0.25 at episode start, −0.1…−0.3 in stuck failures (vs. success reward 1.0).
+  shaping:
+    enabled: true
+    scale: 1.0               # multiplies the whole Φ
+    # Weights checked on v3 it40 approach replays (results_v3/replays/phi_check/analysis.txt):
+    w_xy: 2.0                # horizontal gripper→cube distance (m). Fail tail 2-9 cm vs ~1 cm before success.
+    w_tilt: 1.5              # gripper not pointing straight down. Best early separator (AUC 0.75-0.88, 2-6 chunks
+                             #   after the disturbance): fails tilt 10-31° vs successes ≤16°. At 0.25 a 25° tilt was
+                             #   worth only 0.02; at 1.5 it's 0.14, comparable to the xy term.
+    w_yaw: 0.0               # gripper yaw vs cube face: no separation (AUC 0.4-0.58), ±0.05 per-chunk noise → off
+    w_lift: 0.0              # Lift succeeds after 8 mm of lift, so this only fires inside the success chunk → off
+    w_grasp: 0.0             # robosuite grasp check; 0 = off
+
 rl:
   gamma: 0.99                # Discount per CHUNK (one GAE step = 8 env steps), i.e. ~0.9987 per env step
   gae_lambda: 0.95           # GAE smoothing parameter λ

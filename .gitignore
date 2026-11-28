@@ -22,3 +22,5 @@ logs/
 results/dppo_checkpoints/
 results/test_dppo_checkpoints/
 *.pt
+*.csv
+results*

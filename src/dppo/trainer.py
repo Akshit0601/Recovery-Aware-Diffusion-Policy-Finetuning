@@ -110,6 +110,21 @@ class DPPOTrainer:
         tk = rl_cfg.get("target_kl", None)
         self.target_kl = float(tk) if tk is not None else None
 
+        # Potential-based reward shaping (Ng, Harada & Russell 1999): r' = r + γΦ(s') − Φ(s),
+        # applied per chunk with the same γ as GAE, Φ = 0 at terminal states. See _potential().
+        sh = self.config.get("reward", {}).get("shaping", {}) or {}
+        self.shaping_enabled = bool(sh.get("enabled", False))
+        self.shaping_w = {
+            "xy": float(sh.get("w_xy", 2.0)),
+            "tilt": float(sh.get("w_tilt", 0.25)),
+            "yaw": float(sh.get("w_yaw", 0.1)),
+            "lift": float(sh.get("w_lift", 0.3)),
+            "grasp": float(sh.get("w_grasp", 0.0)),
+        }
+        self.shaping_scale = float(sh.get("scale", 1.0))
+        if self.shaping_enabled:
+            logger.info(f"Potential-based reward shaping ON: scale={self.shaping_scale}, weights={self.shaping_w}")
+
         self.buffer = DPPORolloutBuffer(
             gamma=self.gamma,
             gae_lambda=self.gae_lambda,
@@ -310,6 +325,50 @@ class DPPOTrainer:
         finally:
             np.random.set_state(state)
 
+    def _potential(self, env: Any) -> float:
+        """
+        Shaping potential Φ(s), read from the MuJoCo state of the (unwrapped) robosuite Lift env:
+
+            Φ = −w_xy·‖p_eef,xy − p_cube,xy‖                     reach: gripper above the cube
+                − w_tilt·(1 + ẑ_eef·ẑ_world)                     0 when the gripper points straight down
+                − w_yaw·(1 − cos 4(ψ_eef − ψ_cube))/2            0 when aligned with a cube face (90° symmetric)
+                + w_lift·clip((z_cube − z_rest)/(z_succ − z_rest), 0, 1)
+                + w_grasp·[robosuite grasp check]
+
+        Lift succeeds at z_cube > table_z + 0.04; z_rest is the resting cube center height.
+        Returns 0 when shaping is disabled.
+        """
+        if not self.shaping_enabled:
+            return 0.0
+        return self.shaping_scale * sum(self._potential_terms(env).values())
+
+    def _potential_terms(self, env: Any) -> Dict[str, float]:
+        """Weighted (unscaled) terms of Φ; computed even when shaping is disabled (for diagnostics)."""
+        rs = env
+        while not hasattr(rs, "sim"):
+            rs = rs.env
+        d = rs.sim.data
+        w = self.shaping_w
+        sid = rs.robots[0].eef_site_id
+        sid = sid["right"] if isinstance(sid, dict) else sid
+        p_eef, R_eef = d.site_xpos[sid], d.site_xmat[sid].reshape(3, 3)
+        p_cube, R_cube = d.body_xpos[rs.cube_body_id], d.body_xmat[rs.cube_body_id].reshape(3, 3)
+
+        dpsi = np.arctan2(R_eef[1, 0], R_eef[0, 0]) - np.arctan2(R_cube[1, 0], R_cube[0, 0])
+        table_z = float(rs.table_offset[2])
+        z_rest = table_z + float(rs.cube.size[2])
+        z_succ = table_z + 0.04
+        terms = {
+            "xy": -w["xy"] * float(np.linalg.norm(p_eef[:2] - p_cube[:2])),
+            "tilt": -w["tilt"] * (1.0 + float(R_eef[2, 2])),  # z-axis of gripper frame · world z
+            "yaw": -w["yaw"] * 0.5 * float(1.0 - np.cos(4.0 * dpsi)),
+            "lift": w["lift"] * float(np.clip((p_cube[2] - z_rest) / (z_succ - z_rest), 0.0, 1.0)),
+            "grasp": 0.0,
+        }
+        if w["grasp"]:
+            terms["grasp"] = w["grasp"] * float(rs._check_grasp(gripper=rs.robots[0].gripper, object_geoms=rs.cube))
+        return terms
+
     def load_finetuned_weights(self, path: Union[str, Path]) -> Dict[str, Any]:
         """
         Load a DPPO checkpoint produced by save_checkpoint() into the trainable
@@ -370,10 +429,13 @@ class DPPOTrainer:
             spec = episode_plan[next_ep]
             managers[i].reset_episode(spec)
             phase_type = spec["phase"] if spec is not None else "nominal"
+            obs0 = self._seeded_reset(self.envs[i], int(reset_seeds[next_ep]))
             slots[i] = {
                 "plan_idx": next_ep,
                 "phase_type": phase_type,
-                "obs": self._seeded_reset(self.envs[i], int(reset_seeds[next_ep])),
+                "obs": obs0,
+                "phi": self._potential(self.envs[i]),
+                "shaping_return": 0.0,
                 "sim_step": 0,
                 "success": False,
                 "grasp_step": None,
@@ -438,6 +500,14 @@ class DPPOTrainer:
                         break
 
                 sl["obs"] = obs
+                if self.shaping_enabled:
+                    # F = γΦ(s') − Φ(s); Φ(terminal) = 0 so shaping cancels over terminated episodes.
+                    # Horizon-truncated episodes keep Φ(s_T) and are bootstrapped with V(s_T) below.
+                    phi_next = 0.0 if chunk_done else self._potential(env)
+                    shaping = self.gamma * phi_next - sl["phi"]
+                    sl["phi"] = phi_next
+                    sl["shaping_return"] += shaping
+                    chunk_reward += shaping
                 self.buffer.add_step_to(
                     sl["episode"],
                     obs_cond=obs_cond[b],
@@ -471,6 +541,7 @@ class DPPOTrainer:
                         "grasp_step": sl["grasp_step"],
                         "episode_steps": sl["sim_step"],
                         "disturb_step": sl["disturb_step"],
+                        "shaping_return": sl["shaping_return"],
                         "reset_seed": int(reset_seeds[sl["plan_idx"]]),
                         "spec": episode_plan[sl["plan_idx"]],
                     })
@@ -488,6 +559,7 @@ class DPPOTrainer:
             "pre_grasp_success_rate": rate(PHASE_PRE_GRASP),
             "total_episodes": len(episode_plan),
             "grasp_times": [f["grasp_step"] for f in finished if f["success"]],
+            "mean_shaping_return": float(np.mean([f["shaping_return"] for f in finished])) if finished else 0.0,
             "episodes": finished,  # per-episode outcomes, sorted by plan index
         }
 
@@ -829,6 +901,7 @@ class DPPOTrainer:
                 f"Rollout: Nominal={rollout_stats['nominal_success_rate']:.1f}%, "
                 f"Approach={rollout_stats['approach_success_rate']:.1f}%, "
                 f"Pre-Grasp={rollout_stats['pre_grasp_success_rate']:.1f}%"
+                + (f", ShapingReturn={rollout_stats['mean_shaping_return']:+.3f}" if self.shaping_enabled else "")
             )
 
             # 2. Update policy and critic
