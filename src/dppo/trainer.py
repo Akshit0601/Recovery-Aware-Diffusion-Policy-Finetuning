@@ -125,6 +125,30 @@ class DPPOTrainer:
         if self.shaping_enabled:
             logger.info(f"Potential-based reward shaping ON: scale={self.shaping_scale}, weights={self.shaping_w}")
 
+        # Critic stabilisation
+        # (1) Episodes cut off by the horizon are treated as terminal: V(s_T) = 0 and Φ(s_T) = 0 instead of
+        #     bootstrapping from the critic. Lift failures that reach the horizon are stuck and never recover
+        #     (800-step replays), so 0 is their true value; bootstrapping let failure values drift to −4.7.
+        self.truncation_terminal = bool(rl_cfg.get("truncation_as_terminal", False))
+        # (2) Value range: returns are bounded, so predictions used in GAE and the critic's targets are clipped.
+        #     Sparse: V ∈ [0, 1]. Shaped: V' = V − Φ(s) with Φ(terminal) = 0, so V' ∈ [−max Φ, 1 − min Φ].
+        # Key absent → off (reproduces v1–v4); null → auto range; [lo, hi] → explicit.
+        vc = rl_cfg.get("value_clip", False)
+        if vc is None:
+            if self.shaping_enabled:
+                w, sc = self.shaping_w, self.shaping_scale
+                phi_max = sc * (w["lift"] + w["grasp"])                  # positive terms
+                phi_min = -sc * (0.3 * w["xy"] + 1.0 * w["tilt"] + w["yaw"])  # 30 cm away, gripper horizontal
+                vc = [-phi_max, 1.0 - phi_min]
+            else:
+                vc = [0.0, 1.0]
+        self.value_clip = (float(vc[0]), float(vc[1])) if vc is not False and vc is not None else None
+        # (4) Critic-only warm-up iterations before the first actor update (fresh runs only).
+        self.critic_warmup_iters = int(rl_cfg.get("critic_warmup_iters", 0))
+        self.critic_warmup_epochs = int(rl_cfg.get("critic_warmup_epochs", 50))  # critic epochs per warm-up iter
+        logger.info(f"Critic: truncation_as_terminal={self.truncation_terminal}, value_clip={self.value_clip}, "
+                    f"warmup_iters={self.critic_warmup_iters}")
+
         self.buffer = DPPORolloutBuffer(
             gamma=self.gamma,
             gae_lambda=self.gae_lambda,
@@ -325,6 +349,15 @@ class DPPOTrainer:
         finally:
             np.random.set_state(state)
 
+    def _clip_value(self, v):
+        """Clip value predictions (numpy array, tensor or float) to the feasible return range."""
+        if self.value_clip is None:
+            return v
+        lo, hi = self.value_clip
+        if isinstance(v, torch.Tensor):
+            return v.clamp(lo, hi)
+        return np.clip(v, lo, hi)
+
     def _potential(self, env: Any) -> float:
         """
         Shaping potential Φ(s), read from the MuJoCo state of the (unwrapped) robosuite Lift env:
@@ -455,7 +488,7 @@ class DPPOTrainer:
             ob_batch = {k: torch.cat([ob[k] for ob in ob_tensors], dim=0) for k in ob_tensors[0]}
             with torch.no_grad():
                 obs_cond = self.sampler.encode_observation(ob_batch)
-                values = self.critic(obs_cond).view(-1).cpu().numpy()
+                values = self._clip_value(self.critic(obs_cond).view(-1).cpu().numpy())
                 executed_actions, _, transitions = self.sampler.sample_action_chunk_with_trajectory(
                     obs_dict=ob_batch,
                     noise_pred_net=self.noise_pred_net,
@@ -500,10 +533,13 @@ class DPPOTrainer:
                         break
 
                 sl["obs"] = obs
+                truncated = not chunk_done and sl["sim_step"] >= max_horizon
+                ends_episode = chunk_done or (truncated and self.truncation_terminal)
                 if self.shaping_enabled:
-                    # F = γΦ(s') − Φ(s); Φ(terminal) = 0 so shaping cancels over terminated episodes.
-                    # Horizon-truncated episodes keep Φ(s_T) and are bootstrapped with V(s_T) below.
-                    phi_next = 0.0 if chunk_done else self._potential(env)
+                    # F = γΦ(s') − Φ(s); Φ(terminal) = 0 so shaping cancels over the episode. With
+                    # truncation_as_terminal, a horizon cut is terminal too; otherwise Φ(s_T) is kept and the
+                    # episode is bootstrapped with V(s_T) below.
+                    phi_next = 0.0 if ends_episode else self._potential(env)
                     shaping = self.gamma * phi_next - sl["phi"]
                     sl["phi"] = phi_next
                     sl["shaping_return"] += shaping
@@ -513,7 +549,7 @@ class DPPOTrainer:
                     obs_cond=obs_cond[b],
                     reward=chunk_reward,
                     value=float(values[b]),
-                    done=chunk_done,
+                    done=ends_episode,
                     denoising_transitions=[
                         {
                             "timestep": tr["timestep"],
@@ -526,13 +562,14 @@ class DPPOTrainer:
                     ],
                 )
 
-                if chunk_done or sl["sim_step"] >= max_horizon:
-                    # Bootstrap V(s_T) only when truncated by the horizon
+                if chunk_done or truncated:
+                    # Bootstrap V(s_T) only when truncated by the horizon and truncation_as_terminal is off
                     final_val = 0.0
-                    if not chunk_done:
+                    if not ends_episode:
                         with torch.no_grad():
                             s_final = self.sampler.encode_observation(self.policy._prepare_observation(obs))
-                            final_val = float(self.critic(s_final).view(-1)[0].cpu().item())
+                            final_val = float(self._clip_value(self.critic(s_final).view(-1)[0].cpu().item()))
+                    sl["episode"]["truncated"] = truncated
                     self.buffer.finish_episode_obj(sl["episode"], success=sl["success"], final_value=final_val)
                     finished.append({
                         "plan_idx": sl["plan_idx"],
@@ -563,25 +600,42 @@ class DPPOTrainer:
             "episodes": finished,  # per-episode outcomes, sorted by plan index
         }
 
-    def update_policy_and_critic(self) -> Dict[str, float]:
+    def _update_critic(self, flat_env: List[Dict[str, Any]], epochs: Optional[int] = None) -> Dict[str, float]:
         """
-        Execute E epochs of minibatch updates using Equation (7):
-        L(θ, ϕ) = L_actor(θ) + c_v L_critic(ϕ) + β L_KL(θ)
+        Fit V_ϕ to the (clipped) GAE value targets R̂_t, and report critic health measured on the fresh
+        rollout data *before* this update (i.e. how well the critic that produced this batch's
+        advantages actually predicted it).
         """
-        flat_denoising, flat_env, buffer_stats = self.buffer.compute_gae_and_flatten()
-
-        if len(flat_denoising) == 0:
-            return {}
-
-        # 1. Update Critic on environment transitions (s_t, R̂_t)
         env_states = torch.stack([x["obs_cond"] for x in flat_env]).to(self.device)
         env_targets = torch.tensor([x["target"] for x in flat_env], dtype=torch.float32, device=self.device)
+        env_targets = self._clip_value(env_targets)
+
+        with torch.no_grad():
+            raw_pred = self.critic(env_states).view(-1)
+        tg = env_targets.cpu().numpy()
+        raw = raw_pred.cpu().numpy()
+        used = self._clip_value(raw)  # what GAE used
+        var_t = float(np.var(tg))
+        eps_all = self.buffer.episodes
+        diag = {
+            "critic_pre_mse": float(np.mean((used - tg) ** 2)),
+            "critic_explained_var": float(1.0 - np.var(tg - used) / var_t) if var_t > 1e-8 else 0.0,
+            "value_mean": float(np.mean(raw)),
+            "value_min": float(np.min(raw)),
+            "value_max": float(np.max(raw)),
+            "value_out_of_range": float(np.mean((raw < used - 1e-6) | (raw > used + 1e-6))),
+            "target_mean": float(np.mean(tg)),
+            "target_min": float(np.min(tg)),
+            "target_max": float(np.max(tg)),
+            "truncated_episodes": float(sum(bool(e.get("truncated")) for e in eps_all)),
+            "critic_episodes": float(len(eps_all)),
+        }
 
         critic_dataset = TensorDataset(env_states, env_targets)
         critic_loader = DataLoader(critic_dataset, batch_size=min(self.batch_size, len(critic_dataset)), shuffle=True)
 
         critic_losses = []
-        for _ in range(self.epochs):
+        for _ in range(epochs or self.epochs):
             for b_states, b_targets in critic_loader:
                 self.critic_optimizer.zero_grad()
                 pred_v = self.critic(b_states).view(-1)
@@ -590,6 +644,25 @@ class DPPOTrainer:
                 torch.nn.utils.clip_grad_norm_(self.critic.parameters(), 1.0)
                 self.critic_optimizer.step()
                 critic_losses.append(c_loss.item())
+        diag["critic_loss"] = float(np.mean(critic_losses)) if critic_losses else 0.0
+        return diag
+
+    def update_policy_and_critic(self, update_actor: bool = True) -> Dict[str, float]:
+        """
+        Execute E epochs of minibatch updates using Equation (7):
+        L(θ, ϕ) = L_actor(θ) + c_v L_critic(ϕ) + β L_KL(θ)
+
+        update_actor=False fits only the critic (critic warm-up).
+        """
+        flat_denoising, flat_env, buffer_stats = self.buffer.compute_gae_and_flatten()
+
+        if len(flat_denoising) == 0:
+            return {}
+
+        # 1. Update Critic on environment transitions (s_t, R̂_t)
+        critic_metrics = self._update_critic(flat_env, epochs=None if update_actor else self.critic_warmup_epochs)
+        if not update_actor:
+            return critic_metrics
 
         # 2. Update Actor on denoising transitions (s_t, a^k, k, a^{k-1}, μ_old, σ_k, A_t)
         b_conds = torch.stack([x["obs_cond"] for x in flat_denoising]).to(self.device)
@@ -681,7 +754,7 @@ class DPPOTrainer:
         return {
             "actor_loss": float(np.mean(actor_losses)) if actor_losses else 0.0,
             "kl_loss": float(np.mean(kl_losses)) if kl_losses else 0.0,
-            "critic_loss": float(np.mean(critic_losses)) if critic_losses else 0.0,
+            **critic_metrics,
             "clip_fraction": float(np.mean(clip_fractions)) if clip_fractions else 0.0,
             "approx_kl": float(np.mean(approx_kls)) if approx_kls else 0.0,
             "epochs_run": float(epochs_run),
@@ -784,6 +857,16 @@ class DPPOTrainer:
             0.4 * m["eval_nominal_success"]
             + 0.3 * m["eval_ho_approach_success"]
             + 0.3 * m["eval_ho_pre_grasp_success"]
+        )
+
+    @staticmethod
+    def _log_critic(m: Dict[str, float], prefix: str = "Critic") -> None:
+        logger.info(
+            f"{prefix}: PreMSE={m['critic_pre_mse']:.4f}, ExplVar={m['critic_explained_var']:+.3f}, "
+            f"V=[{m['value_mean']:+.3f} {m['value_min']:+.3f} {m['value_max']:+.3f}], "
+            f"Target=[{m['target_mean']:+.3f} {m['target_min']:+.3f} {m['target_max']:+.3f}], "
+            f"OutOfRange={100 * m['value_out_of_range']:.1f}%, "
+            f"Truncated={int(m['truncated_episodes'])}/{int(m['critic_episodes'])}"
         )
 
     def _log_eval(self, tag: str, m: Dict[str, float]) -> None:
@@ -892,6 +975,17 @@ class DPPOTrainer:
             with open(metrics_path, "a") as f:
                 f.write(json.dumps({"iteration": 0, **baseline_metrics}) + "\n")
 
+        # Critic warm-up: fit V_ϕ on the starting policy's rollouts before any actor update, so the first
+        # iterations' advantages don't come from a randomly initialised critic. Fresh runs only.
+        if start_iteration == 1 and self.critic_warmup_iters > 0:
+            for w in range(1, self.critic_warmup_iters + 1):
+                logger.info(f"\n--- Critic warm-up {w} / {self.critic_warmup_iters} (actor frozen) ---")
+                self.collect_rollouts(n_episodes=episodes_per_iter, mode="train")
+                warm = self.update_policy_and_critic(update_actor=False)
+                if warm:
+                    self._log_critic(warm, prefix=f"Critic warm-up {w}")
+                    logger.info(f"Critic warm-up {w}: CriticLoss={warm['critic_loss']:.4f}")
+
         for iteration in range(start_iteration, total_iterations + 1):
             logger.info(f"\n--- Iteration {iteration} / {total_iterations} ---")
 
@@ -914,6 +1008,8 @@ class DPPOTrainer:
                 f"ApproxKL={update_metrics.get('approx_kl', 0.0):.4f}, "
                 f"Epochs={int(update_metrics.get('epochs_run', 0))}"
             )
+            if "critic_pre_mse" in update_metrics:
+                self._log_critic(update_metrics)
 
             # 3. Parameter schedule step
             self._decay_actor_lr(iteration)
