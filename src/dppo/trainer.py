@@ -17,7 +17,7 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import torch
@@ -430,6 +430,7 @@ class DPPOTrainer:
         mode: str = "train",
         min_sampling_std: Optional[float] = None,
         episode_plan: Optional[List[Optional[Dict[str, Any]]]] = None,
+        reset_seeds: Optional[Sequence[int]] = None,
     ) -> Dict[str, Any]:
         """
         Collect on-policy rollout episodes using stratified disturbance sampling (Algorithm 1 lines 4-8).
@@ -442,6 +443,8 @@ class DPPOTrainer:
         min_sampling_std: None uses the training exploration floor; 0.0 runs the
         true DDPM chain (used for evaluation).
         episode_plan: explicit plan (overrides n_episodes/mode stratification).
+        reset_seeds: explicit per-episode reset seeds (one per plan entry). By default they
+        are drawn from the global RNG; passing them lets an eval be sharded across processes.
         """
         self.buffer.clear()
         if episode_plan is None:
@@ -455,7 +458,10 @@ class DPPOTrainer:
         # With several envs, the order in which episodes start depends on which env
         # finishes first; seeding each reset ties episode j's initial object pose to
         # j (not to timing), so fixed-seed evals stay paired across checkpoints.
-        reset_seeds = np.random.randint(0, 2**31 - 1, size=len(episode_plan))
+        if reset_seeds is None:
+            reset_seeds = np.random.randint(0, 2**31 - 1, size=len(episode_plan))
+        elif len(reset_seeds) != len(episode_plan):
+            raise ValueError(f"reset_seeds has {len(reset_seeds)} entries for {len(episode_plan)} planned episodes")
 
         # Per-env slot state
         managers = [DisturbanceManager(self.dist_manager.cfg) for _ in self.envs]
