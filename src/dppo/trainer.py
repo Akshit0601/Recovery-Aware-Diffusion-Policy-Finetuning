@@ -109,6 +109,15 @@ class DPPOTrainer:
         self.batch_size = int(rl_cfg.get("batch_size", 128))
         tk = rl_cfg.get("target_kl", None)
         self.target_kl = float(tk) if tk is not None else None
+        # Model selection. "pareto" (default, v1–v5): 0.4·nominal + 0.3·HO app + 0.3·HO pre.
+        # "pooled_disturbed": mean success over the 4 disturbed regimes; checkpoints whose nominal
+        # success is below selection_nominal_floor are ineligible (score − 100).
+        self.selection_mode = str(rl_cfg.get("selection", "pareto"))
+        if self.selection_mode not in ("pareto", "pooled_disturbed"):
+            raise ValueError(f"rl.selection must be 'pareto' or 'pooled_disturbed', got {self.selection_mode!r}")
+        self.selection_nominal_floor = float(rl_cfg.get("selection_nominal_floor", 0.0))
+        # Save every evaluated checkpoint as dppo_iter_XXX.pt (policy + critic, no optimizer state).
+        self.save_every_eval = bool(rl_cfg.get("save_every_eval", False))
 
         # Potential-based reward shaping (Ng, Harada & Russell 1999): r' = r + γΦ(s') − Φ(s),
         # applied per chunk with the same γ as GAE, Φ = 0 at terminal states. See _potential().
@@ -850,9 +859,16 @@ class DPPOTrainer:
             writer.writerows(records)
         return out_path
 
-    @staticmethod
-    def _selection_score(m: Dict[str, float]) -> float:
-        """Pareto score prioritizing both nominal and held-out disturbed recovery."""
+    def _selection_score(self, m: Dict[str, float]) -> float:
+        """Model-selection score (rl.selection): 'pareto' or 'pooled_disturbed' with a nominal floor."""
+        if self.selection_mode == "pooled_disturbed":
+            pooled = (
+                m["eval_train_approach_success"]
+                + m["eval_train_pre_grasp_success"]
+                + m["eval_ho_approach_success"]
+                + m["eval_ho_pre_grasp_success"]
+            ) / 4.0
+            return pooled if m["eval_nominal_success"] >= self.selection_nominal_floor else pooled - 100.0
         return (
             0.4 * m["eval_nominal_success"]
             + 0.3 * m["eval_ho_approach_success"]
@@ -1026,14 +1042,29 @@ class DPPOTrainer:
                 self._log_eval(f"Evaluation (iter {iteration})", eval_metrics)
                 iter_summary.update(eval_metrics)
 
-                score = self._selection_score(eval_metrics)
-                if score > best_score:
-                    best_score = score
-                    best_ckpt = self.save_checkpoint(
-                        self.save_dir / f"dppo_best_iter_{iteration}.pt",
+                iter_ckpt = None
+                if self.save_every_eval:
+                    iter_ckpt = self.save_checkpoint(
+                        self.save_dir / f"dppo_iter_{iteration:03d}.pt",
                         iteration=iteration,
                         metrics=iter_summary,
                     )
+                score = self._selection_score(eval_metrics)
+                if score > best_score:
+                    best_score = score
+                    best_path = self.save_dir / f"dppo_best_iter_{iteration}.pt"
+                    if iter_ckpt is not None:
+                        # Same weights: hard-link instead of writing another ~260 MB file
+                        best_path.unlink(missing_ok=True)
+                        try:
+                            os.link(iter_ckpt, best_path)
+                        except OSError:
+                            import shutil
+                            shutil.copy2(iter_ckpt, best_path)
+                        best_ckpt = str(best_path)
+                    else:
+                        best_ckpt = self.save_checkpoint(best_path, iteration=iteration, metrics=iter_summary)
+                    logger.info(f"New best checkpoint (score={score:.2f}): {best_ckpt}")
 
             history.append(iter_summary)
             with open(metrics_path, "a") as f:

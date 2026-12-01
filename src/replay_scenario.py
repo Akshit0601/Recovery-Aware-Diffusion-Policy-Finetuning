@@ -48,17 +48,17 @@ from src.dppo.trainer import DPPOTrainer
 # ==============================================================================
 # Parameters (edit directly here)
 # ==============================================================================
-CSV_PATH = "results_v3/approach_phi_check.csv"  # every row is replayed
-CHECKPOINTS: Optional[List[str]] = ["ckpt/dppo_best_iter_40.pt"]  # None = ["pretrained", latest dppo_best_iter_*.pt next to the CSV];
+CSV_PATH = "results_v5/persistent_failures_v3_v5.csv"  # every row is replayed
+CHECKPOINTS: Optional[List[str]] = ["ckpt/v5_dppo_best_iter_60.pt"]  # None = ["pretrained", latest dppo_best_iter_*.pt next to the CSV];
                                          # or e.g. ["pretrained", "results_v2/dppo_checkpoints/dppo_best_iter_100.pt"]
 BASE_CHECKPOINT: Optional[str] = None    # base robomimic .pth; None = auto (stored in the DPPO .pt, then config)
 CONFIG_PATH = "config/train_dppo.yaml"   # disturbance delays, horizon, pretrained checkpoint path
-OUTPUT_DIR: Optional[str] = "results_v3/replays/phi_check" # None = <csv folder>/replays/<csv name>
-TRIALS = 1                # noise seeds per scenario and policy
+OUTPUT_DIR: Optional[str] = "results_v5/replays/persistent_failures"  # None = <csv folder>/replays/<csv name>
+TRIALS = 3                # noise seeds per scenario and policy
 NOISE_SEED = 0            # trial i uses NOISE_SEED + i
 MIN_SAMPLING_STD = 0.0    # 0 = true DDPM chain, as in evaluate()
 HORIZON: Optional[int] = None  # max env steps; None = rollout.horizon from the config
-LOG_POTENTIAL = True      # write per-chunk shaping potential Φ terms to <OUTPUT_DIR>/phi_traces.csv
+LOG_POTENTIAL = False     # write per-chunk shaping potential Φ terms to <OUTPUT_DIR>/phi_traces.csv
 RECORD_VIDEO = False       # False = only write replay_summary.csv
 CAMERAS = ["agentview"]   # several names = side-by-side views, e.g. ["agentview", "robot0_eye_in_hand"]
 FRAME_SIZE = 384          # pixels per camera view

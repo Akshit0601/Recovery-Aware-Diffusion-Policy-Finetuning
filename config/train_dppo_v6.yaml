@@ -1,0 +1,122 @@
+# ==============================================================================
+# Recovery-Aware DPPO Fine-Tuning Configuration (ECE285_MidTerm.pdf)
+# v6 = v5 (dense shaping + critic fixes) + drift control + bigger batch + per-eval checkpoints.
+#   v3 and v5 both plateaued at ~91% pooled disturbed with regimes trading off between evals
+#   (v5 train approach 86→93→88→86) while KL to π_θ0 kept growing (0.38 at it80).
+#   Changes vs v5: kl_weight_beta 0.01→0.03, n_episodes 64→128, total_iterations 100→60,
+#   eval_interval 20→15, save_every_eval, selection = pooled disturbed with nominal ≥ 98.
+# ==============================================================================
+
+experiment:
+  name: "dppo_recovery_finetuning"
+  seed: 42
+  device: "cuda"
+
+weights:
+  pretrained_checkpoint: "robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth"
+  use_ema: true              # Fine-tune the EMA weights (what robomimic evaluated as success_1.0), not the raw nets
+  save_dir: "results_v6/dppo_checkpoints"
+
+rollout:
+  n_episodes: 128            # v6: 64→128 (~26 nominal / ~77 approach / ~26 pre-grasp) to cut update noise;
+                             #   ~2x rollout time per iteration. ~15k (t,k) samples/iter with k_ft_tail_m=10. Rollout is the wall-clock bottleneck
+                             #   (~1 s per chunk, sequential 100-step denoising), not GPU memory.
+  num_envs: 16               # Parallel envs; the reverse chain is denoised for all of them in one batch.
+                             #   Measured: 251 ms/chunk at 16 envs vs ~980 ms at 1 env (3.9x). ~2 GB GPU, ~3 GB RAM.
+  horizon: 400               # Max env steps (= 50 chunks). Kept at 400: successes finish by ~110 steps even after
+                             #   re-grasp; a longer horizon only lengthens failed episodes.
+  nominal_fraction: 0.2      # 20% nominal episodes
+  disturbed_fraction: 0.8    # 80% disturbed episodes
+  phase_ratio: [0.75, 0.25]  # papp : ppre (approach-heavy: approach failures are the bottleneck)
+  k_ft_mode: "tail"          # 'all' (steps 1..99), 'strided', or 'tail' (steps 1..k_ft_tail_m). t=0 is never fine-tuned.
+  k_ft_stride: 1             # Stride if k_ft_mode is 'strided'
+  k_ft_tail_m: 10            # Number of final denoising steps fine-tuned if k_ft_mode is 'tail' (DPPO default)
+  min_sampling_std: 0.1      # σ floor for noise injected during training rollouts (eval uses true DDPM σ)
+  min_logprob_std: 0.1       # σ floor used in the PPO ratio and KL anchor (must be >= min_sampling_std)
+
+disturbances:
+  train:
+    approach:
+      x_range: [-0.04, 0.04]
+      y_range: [-0.04, 0.04]
+      yaw_range_deg: [-45.0, 45.0]
+      delay_steps: 20
+    pre_grasp:
+      x_range: [-0.03, 0.03]
+      y_range: [-0.02, 0.02]
+      yaw_range_deg: [-20.0, 20.0]
+      delay_steps: 0
+  held_out:
+    approach:
+      x_range: [-0.06, 0.06]
+      y_range: [-0.06, 0.06]
+      yaw_range_deg: [-90.0, 90.0]
+      delay_steps: 20
+    pre_grasp:
+      x_range: [-0.05, 0.05]
+      y_range: [-0.03, 0.03]
+      yaw_range_deg: [-35.0, 35.0]
+      delay_steps: 5
+
+reward:
+  # Sparse task reward: 1 on the chunk where Lift succeeds, else 0.
+  # Optional potential-based shaping (Ng, Harada & Russell 1999), added per chunk:
+  #   F = γ·Φ(s') − Φ(s), γ = rl.gamma, Φ(terminal) = 0  → the optimal policy is unchanged.
+  # Φ is read from the MuJoCo state (src/dppo/trainer.py: _potential):
+  #   Φ = −w_xy·‖eef_xy − cube_xy‖ − w_tilt·(1 + ẑ_eef·ẑ_world) − w_yaw·(1 − cos4Δψ)/2
+  #       + w_lift·clip(cube height / success height, 0, 1) + w_grasp·1[grasped]
+  # Measured Φ ≈ −0.0…−0.25 at episode start, −0.1…−0.3 in stuck failures (vs. success reward 1.0).
+  shaping:
+    enabled: true
+    scale: 1.0               # multiplies the whole Φ
+    # Weights checked on v3 it40 approach replays (results_v3/replays/phi_check/analysis.txt):
+    w_xy: 2.0                # horizontal gripper→cube distance (m). Fail tail 2-9 cm vs ~1 cm before success.
+    w_tilt: 1.5              # gripper not pointing straight down. Best early separator (AUC 0.75-0.88, 2-6 chunks
+                             #   after the disturbance): fails tilt 10-31° vs successes ≤16°. At 0.25 a 25° tilt was
+                             #   worth only 0.02; at 1.5 it's 0.14, comparable to the xy term.
+    w_yaw: 0.0               # gripper yaw vs cube face: no separation (AUC 0.4-0.58), ±0.05 per-chunk noise → off
+    w_lift: 0.0              # Lift succeeds after 8 mm of lift, so this only fires inside the success chunk → off
+    w_grasp: 0.0             # robosuite grasp check; 0 = off
+
+rl:
+  gamma: 0.99                # Discount per CHUNK (one GAE step = 8 env steps), i.e. ~0.9987 per env step
+  gae_lambda: 0.95           # GAE smoothing parameter λ
+  clip_eps: 0.1              # PPO per-denoising-step clip ε. Each ratio spans the full 16x7 chunk, so it is very
+                             #   sensitive. Measured on real rollouts (lr 3e-6): clip frac 0.07 → 0.54 over 10 epochs.
+  kl_weight_beta: 0.03       # Analytical KL penalty weight β (Equation 7). v6: 0.01→0.03 to limit drift
+  critic_weight_cv: 0.5      # Unused: actor and critic have separate optimizers
+  epochs: 10                 # Max optimization epochs per iteration (may stop early, see target_kl)
+  target_kl: 0.01            # Stop an iteration's epochs once mean approx KL(π_old‖π_θ) per denoising step exceeds this.
+                             #   null disables. With the values above this triggers around epoch 6.
+  batch_size: 512            # Minibatch of (t, k) tuples, sized for an 8 GB card. Measured peak allocated GPU memory:
+                             #   512 → 3.2 GB, 1024 → 4.0 GB (rollouts: 1.9 GB). 1024 also fits on 8 GB if nothing
+                             #   else (display, other jobs) is using the GPU.
+  actor_lr: 3e-6             # η_0. 1e-4 clipped 99% of samples after ONE Adam step; 1e-5 → ~0.7-0.9 clipped.
+  actor_lr_min: 1e-6         # η_min for θ_cond after N_1 iterations
+  critic_lr: 3e-4            # Critic learning rate
+
+  # Critic stabilisation (v5). In v3/v4 failure-state values drifted to −4.7 (true value ∈ [0, 1]) because
+  # horizon-cut failures were bootstrapped from the critic's own V(s_T), and those episodes are ~60% of
+  # critic samples. See results_v4 analysis.
+  truncation_as_terminal: true  # horizon cut ⇒ V(s_T) = 0 and Φ(s_T) = 0 (stuck failures never recover)
+  value_clip: null           # [lo, hi] for critic predictions in GAE and its targets. null = auto:
+                             #   sparse [0, 1]; shaped [−max Φ, 1 − min Φ] = [0, 3.1] with the weights above
+  critic_warmup_iters: 5     # critic-only iterations (actor frozen) on the pretrained policy's rollouts
+                             #   before iteration 1; skipped when resuming
+  critic_warmup_epochs: 50   # critic epochs per warm-up iteration (normal iterations use `epochs`)
+  n1_decay_iters: 100        # N_1 decay iterations for conditioning pathway θ_cond
+  total_iterations: 60       # Total training iterations N (v5 plateaued by it60; 2x data per iteration).
+                             #   n1_decay_iters kept at 100 so the LR schedule per iteration matches v5
+
+  # Evaluation / model selection (issue #8)
+  eval_interval: 15                    # Evaluate every N iterations (plus the final iteration): it15/30/45/60
+  save_every_eval: true                # Keep every evaluated checkpoint as dppo_iter_XXX.pt (~260 MB each)
+  selection: "pooled_disturbed"        # Best = mean success over the 4 disturbed regimes ("pareto" = v1–v5 score)
+  selection_nominal_floor: 98.0        # ...among checkpoints with nominal success ≥ this
+  eval_episodes_per_regime: 100        # Episodes in EACH of 5 regimes (nominal, train app/pre, held-out app/pre) = 500
+  eval_seed: 1234                      # Fixed seed: every eval sees identical object inits + disturbances,
+                                       #   so checkpoints are compared on the same scenarios (paired comparison)
+  eval_at_start: true                  # Evaluate the pretrained policy first; "best" must beat it
+  final_eval_episodes_per_regime: 0    # Larger eval of the selected checkpoint at the end (report these numbers).
+                                       #   0 disables. Get matching baseline numbers with:
+                                       #   python -m src.train_dppo --eval-only --eval-episodes 100
