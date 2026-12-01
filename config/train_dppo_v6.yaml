@@ -69,7 +69,7 @@ reward:
   shaping:
     enabled: true
     scale: 1.0               # multiplies the whole Φ
-    # Weights checked on v3 it40 approach replays (results_v3/replays/phi_check/analysis.txt):
+    # Weights checked on v3 it40 approach replays (results_archive/v3/replays/phi_check/analysis.txt):
     w_xy: 2.0                # horizontal gripper→cube distance (m). Fail tail 2-9 cm vs ~1 cm before success.
     w_tilt: 1.5              # gripper not pointing straight down. Best early separator (AUC 0.75-0.88, 2-6 chunks
                              #   after the disturbance): fails tilt 10-31° vs successes ≤16°. At 0.25 a 25° tilt was

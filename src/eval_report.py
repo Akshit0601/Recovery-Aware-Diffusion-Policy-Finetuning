@@ -33,7 +33,7 @@ CHECKPOINTS = [  # (label, csv), in training order
     ("it60", "results_v3/eval_episodes/iter_060.csv"),
 ]
 MAP_CHECKPOINTS = ["it40", "it60"]  # checkpoints shown in failure_map.png
-OUT_DIR = "results_v3/comparison"
+OUT_DIR = "results_archive/v3/comparison"
 
 # ------------------------------------------------------------------------------
 REGIMES = ["nominal", "train_approaching", "train_pre_grasp", "ho_approaching", "ho_pre_grasp"]
