@@ -80,6 +80,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--strict", action="store_true",
                    help="Require the draw to be outside the train range on EVERY axis (x, y and yaw), "
                         "not just one of them")
+    p.add_argument("--sampling", choices=("branch", "paired"), default="branch",
+                   help="branch (default): held-out scenarios + reset seeds identical to the `kumaran` "
+                        "branch's evals (disjoint_from_train: true). paired: identical to main's standard "
+                        "eval except in-train-box held-out draws, which are replaced")
     p.add_argument("--workers", type=int, default=1,
                    help="MAX parallel worker processes (default: %(default)s); about the number of free CPU "
                         "cores is a good value. Workers start one at a time and stop being added once "
@@ -151,26 +155,79 @@ def make_disjoint(
     return new_plan, counts
 
 
+def _branch_heldout_plan(
+    n: int, cfg: DisturbanceConfig, strict: bool
+) -> Tuple[List[Optional[Dict[str, Any]]], Dict[str, int]]:
+    """
+    Held-out plan exactly as the `kumaran` branch's DisturbanceManager.plan_episodes builds it
+    (disjoint_from_train: true): rejection-sample (dx, dy, dyaw) from the global np.random
+    stream until the draw is outside the train box, then shuffle with np.random.permutation.
+    Must be called with the global RNG positioned right after the train plan.
+    """
+    counts = {PHASE_APPROACHING: 0, PHASE_PRE_GRASP: 0}
+    plan: List[Optional[Dict[str, Any]]] = []
+    for phase, spec, train_spec in (
+        (PHASE_APPROACHING, cfg.ho_approach, cfg.train_approach),
+        (PHASE_PRE_GRASP, cfg.ho_pre_grasp, cfg.train_pre_grasp),
+    ):
+        for _ in range(n):
+            for attempt in range(1000):  # same cap as the branch
+                d = {
+                    "delta_x": float(np.random.uniform(*spec.x_range)),
+                    "delta_y": float(np.random.uniform(*spec.y_range)),
+                    "delta_yaw_deg": float(np.random.uniform(*spec.yaw_range_deg)),
+                }
+                if _is_disjoint(d, train_spec, strict):
+                    break
+            else:
+                raise ValueError(f"Could not sample disjoint held-out disturbance for '{phase}'")
+            counts[phase] += int(attempt > 0)
+            plan.append({
+                "phase": phase,
+                "delta_x": d["delta_x"],
+                "delta_y": d["delta_y"],
+                "delta_z": 0.0,
+                "delta_yaw_deg": d["delta_yaw_deg"],
+                "delay_steps": spec.delay_steps,
+                "mode": "held_out",
+                "redrawn": int(attempt > 0),
+            })
+    indices = np.random.permutation(len(plan))
+    return [plan[i] for i in indices], counts
+
+
 def build_eval_items(
-    cfg: Dict[str, Any], n: int, eval_seed: int, strict: bool
+    cfg: Dict[str, Any], n: int, eval_seed: int, strict: bool, sampling: str = "branch"
 ) -> Tuple[List[Dict[str, Any]], Dict[str, int], DisturbanceConfig]:
     """
-    Reproduce exactly the global-RNG calls DPPOTrainer.evaluate() makes, in order:
+    Reproduce exactly the global-RNG calls the trainer's evaluate() makes, in order:
     train plan, held-out plan, train reset seeds, held-out reset seeds (rollouts themselves
     do not consume the global numpy RNG). Returns one item per episode.
+
+    sampling="branch": held-out plan drawn as on the `kumaran` branch (redraws consume the
+      global stream), so every scenario and reset seed matches that branch's evals.
+    sampling="paired": held-out plan drawn as on `main` (no disjointness), then in-box draws
+      are replaced from a separate RNG, so every scenario and reset seed matches main's evals
+      except the replaced disturbances.
     """
-    dcfg = DisturbanceConfig.from_config(rollout_cfg=cfg.get("rollout", {}), dist_cfg=cfg.get("disturbances", {}))
+    dist_cfg = dict(cfg.get("disturbances", {}) or {})
+    dist_cfg.pop("disjoint_from_train", None)  # branch-only key; main's parser rejects it
+    dcfg = DisturbanceConfig.from_config(rollout_cfg=cfg.get("rollout", {}), dist_cfg=dist_cfg)
     dm = DisturbanceManager(dcfg)
     saved = np.random.get_state()
     np.random.seed(eval_seed)
     try:
         train_plan = dm.plan_episodes(n, n, n, mode="train")
-        ho_plan = dm.plan_episodes(0, n, n, mode="held_out")
+        if sampling == "branch":
+            ho_plan, redraw_counts = _branch_heldout_plan(n, dcfg, strict)
+        else:
+            ho_plan = dm.plan_episodes(0, n, n, mode="held_out")
         train_seeds = np.random.randint(0, 2**31 - 1, size=len(train_plan))
         ho_seeds = np.random.randint(0, 2**31 - 1, size=len(ho_plan))
     finally:
         np.random.set_state(saved)
-    ho_plan, redraw_counts = make_disjoint(ho_plan, dcfg, np.random.default_rng([eval_seed, 0xD15]), strict)
+    if sampling != "branch":
+        ho_plan, redraw_counts = make_disjoint(ho_plan, dcfg, np.random.default_rng([eval_seed, 0xD15]), strict)
 
     items = []
     for mode, plan, seeds in (("train", train_plan, train_seeds), ("held_out", ho_plan, ho_seeds)):
@@ -418,6 +475,12 @@ def aggregate(
         selection_nominal_floor=float(rl_cfg.get("selection_nominal_floor", 0.0)),
     )
     metrics["selection_score"] = DPPOTrainer._selection_score(sel, metrics)
+    # The kumaran branch's (and main's "pareto") score, for comparison with that branch's numbers.
+    metrics["score_pareto"] = (
+        0.4 * metrics["eval_nominal_success"]
+        + 0.3 * metrics["eval_ho_approach_success"]
+        + 0.3 * metrics["eval_ho_pre_grasp_success"]
+    )
     return metrics, records
 
 
@@ -437,6 +500,9 @@ def main() -> None:
     with open(config_path) as f:
         cfg = yaml.safe_load(f)
     rl_cfg = cfg.get("rl", {})
+    # Branch configs carry disturbances.disjoint_from_train, which main's trainer rejects.
+    if isinstance(cfg.get("disturbances"), dict):
+        cfg["disturbances"].pop("disjoint_from_train", None)
     n = int(args.n or rl_cfg.get("eval_episodes_per_regime", 30))
     eval_seed = int(args.eval_seed if args.eval_seed is not None else rl_cfg.get("eval_seed", 1234))
     device = args.device or cfg.get("experiment", {}).get("device", "cuda")
@@ -452,10 +518,10 @@ def main() -> None:
 
     # Resolve checkpoints up front so a bad path fails before workers spin up.
     infos = [describe_checkpoint(c, args.base_checkpoint) for c in args.checkpoint]
-    items, redraw_counts, dcfg = build_eval_items(cfg, n, eval_seed, args.strict)
+    items, redraw_counts, dcfg = build_eval_items(cfg, n, eval_seed, args.strict, args.sampling)
     logger.info(
         f"{len(infos)} checkpoint(s), n={n}/regime ({n_total} episodes each), eval_seed={eval_seed}, "
-        f"strict={args.strict}, max workers={workers}, num_envs/worker={num_envs}, device={device}, "
+        f"strict={args.strict}, sampling={args.sampling}, max workers={workers}, num_envs/worker={num_envs}, device={device}, "
         f"redrawn held-out: approach={redraw_counts[PHASE_APPROACHING]}/{n}, "
         f"pre-grasp={redraw_counts[PHASE_PRE_GRASP]}/{n}"
     )
@@ -486,7 +552,7 @@ def main() -> None:
 
             out_dir = out_root / name
             out_dir.mkdir(parents=True, exist_ok=True)
-            tag = f"disjoint{'_strict' if args.strict else ''}_seed{eval_seed}_n{n}"
+            tag = f"disjoint_{args.sampling}{'_strict' if args.strict else ''}_seed{eval_seed}_n{n}"
             csv_path = out_dir / f"{tag}.csv"
             _write_csv(records, csv_path)
             json_path = out_dir / f"{tag}.json"
@@ -500,6 +566,7 @@ def main() -> None:
                     "eval_seed": eval_seed,
                     "n_per_regime": n,
                     "strict": args.strict,
+                    "sampling": args.sampling,
                     "workers": workers,
                     "num_envs_per_worker": num_envs,
                     "wall_seconds": round(wall, 1),
@@ -512,7 +579,7 @@ def main() -> None:
                 f"TrainPre={metrics['eval_train_pre_grasp_success']:.1f}% "
                 f"HO-disjoint App={metrics['eval_ho_approach_success']:.1f}% "
                 f"HO-disjoint Pre={metrics['eval_ho_pre_grasp_success']:.1f}% "
-                f"score={metrics['selection_score']:.2f} [{wall:.0f}s; worker busy "
+                f"score={metrics['selection_score']:.2f} pareto={metrics['score_pareto']:.2f} [{wall:.0f}s; worker busy "
                 f"{min(r['secs'] for r in results):.0f}-{max(r['secs'] for r in results):.0f}s]"
             )
             logger.info(f"Wrote {json_path} and {csv_path}")
@@ -520,15 +587,15 @@ def main() -> None:
     finally:
         pool.close()
 
-    hdr = f"{'checkpoint':40s} {'Nom':>6s} {'TrApp':>6s} {'TrPre':>6s} {'HOApp':>6s} {'HOPre':>6s} {'score':>6s}"
+    hdr = f"{'checkpoint':40s} {'Nom':>6s} {'TrApp':>6s} {'TrPre':>6s} {'HOApp':>6s} {'HOPre':>6s} {'score':>6s} {'pareto':>6s}"
     print("\n" + "=" * len(hdr))
-    print(f"DISJOINT HELD-OUT EVAL (n={n}/regime, eval_seed={eval_seed}, strict={args.strict})")
+    print(f"DISJOINT HELD-OUT EVAL (n={n}/regime, eval_seed={eval_seed}, strict={args.strict}, sampling={args.sampling})")
     print("=" * len(hdr))
     print(hdr)
     for name, m in summary_rows:
         print(f"{name[:40]:40s} {m['eval_nominal_success']:6.1f} {m['eval_train_approach_success']:6.1f} "
               f"{m['eval_train_pre_grasp_success']:6.1f} {m['eval_ho_approach_success']:6.1f} "
-              f"{m['eval_ho_pre_grasp_success']:6.1f} {m['selection_score']:6.2f}")
+              f"{m['eval_ho_pre_grasp_success']:6.1f} {m['selection_score']:6.2f} {m['score_pareto']:6.2f}")
     print("=" * len(hdr) + "\n")
 
 
