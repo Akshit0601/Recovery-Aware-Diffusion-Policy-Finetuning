@@ -26,11 +26,8 @@ Memory safety: workers are started one at a time; each reports its RAM / GPU foo
 another is added only if it fits with headroom (and --mem-reserve-gb of RAM left free). Each
 worker holds --num-envs MuJoCo envs, so lowering --num-envs lowers RAM per worker.
 
-Usage:
-    PYTHONPATH=. python -m src.eval_disjoint_heldout --checkpoint results/dppo_v6/dppo_best_iter_40.pt
-    PYTHONPATH=. python -m src.eval_disjoint_heldout --checkpoint a.pt b.pt pretrained.pth \\
-        --config config/train_dppo_v6.yaml --n 100 --workers 8 --num-envs 16
-    PYTHONPATH=. python -m src.eval_disjoint_heldout --checkpoint a.pt --strict   # outside on ALL of x, y, yaw
+Usage: edit the SETTINGS block below, then
+    PYTHONPATH=. python -m src.eval_disjoint_heldout
 
 Accepts DPPO .pt checkpoints (loaded on top of their base robomimic checkpoint) or a
 robomimic .pth (evaluated as-is, e.g. the pretrained baseline).
@@ -38,7 +35,28 @@ robomimic .pth (evaluated as-is, e.g. the pretrained baseline).
 
 from __future__ import annotations
 
-import argparse
+# =============================================================================== SETTINGS
+# Checkpoints to evaluate (DPPO .pt and/or robomimic .pth). Include the pretrained .pth as
+# the baseline sanity check (kumaran cond A at n=200: Nom 99.0 / TrApp 82.0 / TrPre 95.0 /
+# HOApp 76.5 / HOPre 89.5).
+CHECKPOINTS = [
+    "ckpt/model_epoch_150_low_dim_v15_success_1.0.pth",
+    # "results_v4/dppo_checkpoints/dppo_best_iter_XX.pt",
+]
+# Disturbance ranges, horizon, eval_seed, selection score, and the base robomimic checkpoint
+# DPPO weights are loaded onto (weights.pretrained_checkpoint) come from here.
+CONFIG = "config/train_dppo.yaml"
+N_PER_REGIME = 200       # episodes per regime (x5 regimes); None = rl.eval_episodes_per_regime
+EVAL_SEED = None         # None = rl.eval_seed (1234)
+SAMPLING = "branch"      # "branch": same scenarios as the kumaran branch | "paired": same as main's eval
+STRICT = False           # True: held-out draw must be outside the train range on ALL of x, y, yaw
+WORKERS = 4              # MAX worker processes (~free CPU cores); fewer are started if RAM/GPU won't fit
+NUM_ENVS = None          # envs per worker (one UNet batch); None = rollout.num_envs
+MEM_RESERVE_GB = 4.0     # host RAM always left free when deciding whether to add a worker
+DEVICE = None            # None = experiment.device
+OUT_DIR = "results/eval_disjoint"  # outputs in <OUT_DIR>/<checkpoint-name>/
+# ========================================================================================
+
 import copy
 import csv
 import json
@@ -65,38 +83,6 @@ LOG_FMT = "[%(asctime)s] [%(levelname)s] %(message)s"
 logger = logging.getLogger("eval_disjoint_heldout")
 
 MAX_REDRAWS = 10_000
-
-
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="5-regime eval with held-out disturbances disjoint from train")
-    p.add_argument("--checkpoint", nargs="+", required=True,
-                   help="One or more DPPO .pt or robomimic .pth checkpoints")
-    p.add_argument("--config", default="config/train_dppo.yaml",
-                   help="Config providing disturbance ranges, horizon, eval_seed, selection (default: %(default)s)")
-    p.add_argument("--base-checkpoint", default=None,
-                   help="Robomimic checkpoint DPPO weights are loaded onto (default: stored path, then repo default)")
-    p.add_argument("--n", type=int, default=None, help="Episodes per regime (default: rl.eval_episodes_per_regime)")
-    p.add_argument("--eval-seed", type=int, default=None, help="Override rl.eval_seed")
-    p.add_argument("--strict", action="store_true",
-                   help="Require the draw to be outside the train range on EVERY axis (x, y and yaw), "
-                        "not just one of them")
-    p.add_argument("--sampling", choices=("branch", "paired"), default="branch",
-                   help="branch (default): held-out scenarios + reset seeds identical to the `kumaran` "
-                        "branch's evals (disjoint_from_train: true). paired: identical to main's standard "
-                        "eval except in-train-box held-out draws, which are replaced")
-    p.add_argument("--workers", type=int, default=1,
-                   help="MAX parallel worker processes (default: %(default)s); about the number of free CPU "
-                        "cores is a good value. Workers start one at a time and stop being added once "
-                        "another would not fit in free RAM / GPU memory")
-    p.add_argument("--mem-reserve-gb", type=float, default=4.0,
-                   help="Host RAM to always leave free when deciding whether to add a worker "
-                        "(default: %(default)s)")
-    p.add_argument("--num-envs", type=int, default=None,
-                   help="Envs per worker, denoised in one batch (default: rollout.num_envs from the config)")
-    p.add_argument("--device", default=None, help="cuda / cuda:1 / cpu (default: experiment.device)")
-    p.add_argument("--out-dir", default="results/eval_disjoint",
-                   help="Outputs go to <out-dir>/<checkpoint-name>/ (default: %(default)s)")
-    return p.parse_args()
 
 
 # --------------------------------------------------------------------------- planning
@@ -495,40 +481,40 @@ def _write_csv(records: List[Dict[str, Any]], path: Path) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format=LOG_FMT, datefmt="%H:%M:%S", force=True)
-    args = parse_args()
-    config_path = Path(resolve_path(args.config))
+    config_path = Path(resolve_path(CONFIG))
     with open(config_path) as f:
         cfg = yaml.safe_load(f)
     rl_cfg = cfg.get("rl", {})
+    base_ckpt = (cfg.get("weights") or {}).get("pretrained_checkpoint")
     # Branch configs carry disturbances.disjoint_from_train, which main's trainer rejects.
     if isinstance(cfg.get("disturbances"), dict):
         cfg["disturbances"].pop("disjoint_from_train", None)
-    n = int(args.n or rl_cfg.get("eval_episodes_per_regime", 30))
-    eval_seed = int(args.eval_seed if args.eval_seed is not None else rl_cfg.get("eval_seed", 1234))
-    device = args.device or cfg.get("experiment", {}).get("device", "cuda")
-    out_root = Path(resolve_path(args.out_dir))
+    n = int(N_PER_REGIME or rl_cfg.get("eval_episodes_per_regime", 30))
+    eval_seed = int(EVAL_SEED if EVAL_SEED is not None else rl_cfg.get("eval_seed", 1234))
+    device = DEVICE or cfg.get("experiment", {}).get("device", "cuda")
+    out_root = Path(resolve_path(OUT_DIR))
     out_root.mkdir(parents=True, exist_ok=True)
 
     n_total = 5 * n
-    workers = max(1, min(args.workers, n_total))
+    workers = max(1, min(WORKERS, n_total))
     # Each worker only needs as many envs as it has episodes.
-    num_envs = args.num_envs or int(cfg.get("rollout", {}).get("num_envs", 1))
+    num_envs = NUM_ENVS or int(cfg.get("rollout", {}).get("num_envs", 1))
     num_envs = max(1, min(num_envs, -(-n_total // workers)))
     cfg.setdefault("rollout", {})["num_envs"] = num_envs
 
     # Resolve checkpoints up front so a bad path fails before workers spin up.
-    infos = [describe_checkpoint(c, args.base_checkpoint) for c in args.checkpoint]
-    items, redraw_counts, dcfg = build_eval_items(cfg, n, eval_seed, args.strict, args.sampling)
+    infos = [describe_checkpoint(c, base_ckpt) for c in CHECKPOINTS]
+    items, redraw_counts, dcfg = build_eval_items(cfg, n, eval_seed, STRICT, SAMPLING)
     logger.info(
         f"{len(infos)} checkpoint(s), n={n}/regime ({n_total} episodes each), eval_seed={eval_seed}, "
-        f"strict={args.strict}, sampling={args.sampling}, max workers={workers}, num_envs/worker={num_envs}, device={device}, "
+        f"strict={STRICT}, sampling={SAMPLING}, max workers={workers}, num_envs/worker={num_envs}, device={device}, "
         f"redrawn held-out: approach={redraw_counts[PHASE_APPROACHING]}/{n}, "
         f"pre-grasp={redraw_counts[PHASE_PRE_GRASP]}/{n}"
     )
 
     first = infos[0]
     init_base = first["base_checkpoint"] if first["kind"] == "dppo" else first["path"]
-    pool = WorkerPool(workers, cfg, device, out_root / "_worker_tmp", init_base, args.mem_reserve_gb)
+    pool = WorkerPool(workers, cfg, device, out_root / "_worker_tmp", init_base, MEM_RESERVE_GB)
     workers = pool.n
     logger.info(f"Running with {workers} worker(s)")
     # Interleave regimes across workers so every shard has a similar mix of episode lengths.
@@ -552,7 +538,7 @@ def main() -> None:
 
             out_dir = out_root / name
             out_dir.mkdir(parents=True, exist_ok=True)
-            tag = f"disjoint_{args.sampling}{'_strict' if args.strict else ''}_seed{eval_seed}_n{n}"
+            tag = f"disjoint_{SAMPLING}{'_strict' if STRICT else ''}_seed{eval_seed}_n{n}"
             csv_path = out_dir / f"{tag}.csv"
             _write_csv(records, csv_path)
             json_path = out_dir / f"{tag}.json"
@@ -565,8 +551,8 @@ def main() -> None:
                     "config": str(config_path),
                     "eval_seed": eval_seed,
                     "n_per_regime": n,
-                    "strict": args.strict,
-                    "sampling": args.sampling,
+                    "strict": STRICT,
+                    "sampling": SAMPLING,
                     "workers": workers,
                     "num_envs_per_worker": num_envs,
                     "wall_seconds": round(wall, 1),
@@ -589,7 +575,7 @@ def main() -> None:
 
     hdr = f"{'checkpoint':40s} {'Nom':>6s} {'TrApp':>6s} {'TrPre':>6s} {'HOApp':>6s} {'HOPre':>6s} {'score':>6s} {'pareto':>6s}"
     print("\n" + "=" * len(hdr))
-    print(f"DISJOINT HELD-OUT EVAL (n={n}/regime, eval_seed={eval_seed}, strict={args.strict}, sampling={args.sampling})")
+    print(f"DISJOINT HELD-OUT EVAL (n={n}/regime, eval_seed={eval_seed}, strict={STRICT}, sampling={SAMPLING})")
     print("=" * len(hdr))
     print(hdr)
     for name, m in summary_rows:
