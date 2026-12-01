@@ -1,15 +1,18 @@
 # dp_env: Diffusion Policy on Robosuite Lift
 
-Reproducible environment for evaluating and training Diffusion Policies on the Robomimic / Robosuite Lift task with MuJoCo and PyTorch (CUDA).
+Reproducible environment for evaluating and training Diffusion Policies on the Robomimic / Robosuite Lift task with MuJoCo and PyTorch (CUDA on Linux, CPU/MPS on macOS).
 
 ---
 
 ## Prerequisites
 
-- **Linux** (x86_64) with NVIDIA GPU and CUDA drivers installed.
+- **Linux** (x86_64) with NVIDIA GPU and CUDA drivers installed *(recommended for DPPO fine-tuning)*, **or** **macOS** (Apple Silicon / Intel) with Xcode Command Line Tools (`xcode-select --install`).
 - **`uv`** package manager (fast, Rust-based Python package manager):
   ```bash
+  # Linux / macOS
   curl -LsSf https://astral.sh/uv/install.sh | sh
+  # or on macOS via Homebrew
+  brew install uv
   ```
 
 ---
@@ -19,24 +22,41 @@ Reproducible environment for evaluating and training Diffusion Policies on the R
 1. **Clone the repository**:
    ```bash
    git clone <repo_url>
-   cd dp_env
+   cd Recovery-Aware-Diffusion-Policy-Finetuning
    ```
 
-2. **Sync the environment** (single command):
+2. **Sync the environment** (single command — works on both Linux CUDA 12.4 and macOS):
    ```bash
    uv sync
    ```
-   *`uv` automatically downloads standalone Python 3.10, creates the `.venv`, and installs all locked dependencies (PyTorch with CUDA 12.4, Robosuite 1.5.1, and Robomimic).*
+   *`uv` automatically downloads standalone Python 3.10, creates the `.venv`, and installs all locked dependencies — PyTorch with CUDA 12.4 (plus `egl-probe`) on Linux, or standard PyPI PyTorch (with Apple Silicon MPS / CPU support) on macOS, along with Robosuite 1.5.1 and editable Robomimic.*
 
 ### Without `uv` (plain Python + pip, e.g. on a server)
-Needs Python 3.10. `requirements.txt` is exported from `uv.lock`, so it has the same pinned versions, the CUDA 12.4
-PyTorch index and the local editable `./robomimic`:
+Needs Python 3.10. `requirements.txt` is exported from `uv.lock` with platform markers for both Linux (CUDA 12.4) and macOS, plus the local editable `./robomimic`:
 ```bash
 python3.10 -m venv .venv            # or: conda create -n dp_env python=3.10 && conda activate dp_env
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 Afterwards, every `uv run python ...` command in this README is just `python ...` with the environment activated.
+
+### macOS Notes (Apple Silicon / Intel)
+
+- **On-screen MuJoCo rendering requires `mjpython`**: macOS requires GUI windows to run on the main thread via MuJoCo's `mjpython` launcher (installed automatically with `mujoco`). Use `mjpython` whenever `render: true` (in `config/run_diffusion_policy.yaml`) or `has_renderer=True` (in `test/test_robosuite.py`):
+  ```bash
+  uv run mjpython test/test_robosuite.py
+  uv run mjpython -m src.run_diffusion_policy
+  ```
+  Headless runs (`render: false`, evaluation scripts, and training) work with plain `uv run python`.
+- **Device selection (CPU / MPS)**:
+  - `src.run_diffusion_policy` automatically falls back to CPU when CUDA is unavailable (or set `system.cpu: true` in `config/run_diffusion_policy.yaml`).
+  - `config/train_dppo.yaml` defaults to `experiment.device: "cuda"`. On macOS, pass `--device mps` (Apple Silicon) or `--device cpu`:
+    ```bash
+    PYTHONPATH=. uv run python -m src.train_dppo --device mps --config config/train_dppo.yaml
+    # or CPU:
+    PYTHONPATH=. uv run python -m src.train_dppo --device cpu --config config/train_dppo.yaml
+    ```
+- **Checkpoint paths**: Trained `.pth` checkpoints are gitignored; copy them to this machine and update `weights.checkpoint_path` in `config/run_diffusion_policy.yaml` (the default points to a Linux absolute path) and `weights.pretrained_checkpoint` in `config/train_dppo.yaml` if needed.
 
 ---
 

@@ -267,10 +267,11 @@ def to_device(x, device):
     Returns:
         y (dict or list or tuple): new nested dict-list-tuple
     """
+    dev = torch.device(device)
     return recursive_dict_list_tuple_apply(
         x,
         {
-            torch.Tensor: lambda x, d=device: x.to(d),
+            torch.Tensor: lambda x, d=dev: (x.float() if (d.type == "mps" and x.dtype == torch.float64) else x).to(d),
             type(None): lambda x: x,
         }
     )

@@ -15,6 +15,7 @@ or:
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import os
@@ -31,7 +32,6 @@ from src.diffusion_policy_runner import (
     PHASE_PRE_GRASP,
     DiffusionPolicyRunner,
 )
-import logging
 logger = logging.getLogger(__name__)
 # ==============================================================================
 # Phase Disturbance Configuration (Edit directly here - No Argparse)
@@ -65,13 +65,13 @@ OBJECT_INIT_YAW_DEG: Optional[float] = None
 # Evaluation & Rollout Settings:
 N_ROLLOUTS: int = 200                     # Number of evaluation rollout episodes
 HORIZON: int = 400                      # Maximum steps per episode
-RENDER: bool = True                    # Set True for real-time graphical visualization
+RENDER: bool = False                   # Set True (or pass --render; use mjpython on macOS) for GUI visualization
 VIDEO_PATH: Optional[str] = None        # e.g. "results/phase_disturbances/video.mp4" (or None)
 OUTPUT_DIR: str = "results/phase_disturbances_approaching"  # Directory to save metrics and disturbance records
 SEED: int = 42
 
 DEFAULT_CHECKPOINT_PATH = (
-    "/home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/"
+    "robomimic/diffusion_policy_trained_models/"
     "test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth"
 )
 
@@ -384,10 +384,10 @@ class PhaseDisturbanceRunner(DiffusionPolicyRunner):
         single_frame_obs = env_robosuite.get_observation(di=raw_obs)
 
         if hasattr(active_env, "obs_history") and active_env.obs_history is not None:
-            active_env.update_obs(single_frame_obs, action=action, reset=False)
+            # Overwrite only physics observation keys in the latest frame without calling
+            # active_env.update_obs(..., reset=False), which would double-increment timestep.
             for k in single_frame_obs:
-                if k in active_env.obs_history:
-                    # Update current step frame in deque
+                if k in active_env.obs_history and k not in ("timesteps", "actions"):
                     active_env.obs_history[k][-1] = single_frame_obs[k][None]
             return active_env._get_stacked_obs_from_history()
 
@@ -490,10 +490,28 @@ class PhaseDisturbanceRunner(DiffusionPolicyRunner):
         return str(target_file)
 
 
-def run_phase_disturbance_eval() -> Dict[str, Any]:
-    """Execute phase disturbance evaluation using the parameters defined in headers."""
-    runner = PhaseDisturbanceRunner()
-    results = runner.run(n_rollouts=N_ROLLOUTS)
+def run_phase_disturbance_eval(args: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Execute phase disturbance evaluation using header defaults with optional CLI overrides."""
+    parser = argparse.ArgumentParser(description="Phase-aware object disturbance evaluation.")
+    parser.add_argument("--checkpoint", type=str, default=DEFAULT_CHECKPOINT_PATH, help="Checkpoint path (.pth or DPPO .pt)")
+    parser.add_argument("--phase", type=str, default=None, help="Target phase ('approaching', 'pre-grasp', 'grasped')")
+    parser.add_argument("--n-rollouts", type=int, default=N_ROLLOUTS, help="Number of rollout episodes")
+    parser.add_argument("--output-dir", type=str, default=OUTPUT_DIR, help="Output directory for JSON results")
+    parser.add_argument("--seed", type=int, default=SEED, help="Random seed")
+    parser.add_argument("--render", dest="render", action="store_true", help="Enable on-screen rendering")
+    parser.add_argument("--no-render", dest="render", action="store_false", help="Disable on-screen rendering")
+    parser.set_defaults(render=RENDER)
+    parsed = parser.parse_args(args=args)
+
+    runner = PhaseDisturbanceRunner(
+        checkpoint_path=parsed.checkpoint,
+        perturb_phase=parsed.phase if parsed.phase is not None else PERTURB_PHASE,
+        n_rollouts=parsed.n_rollouts,
+        render=parsed.render,
+        output_dir=parsed.output_dir,
+        seed=parsed.seed,
+    )
+    results = runner.run(n_rollouts=parsed.n_rollouts)
     runner.save_results(results)
     return results
 

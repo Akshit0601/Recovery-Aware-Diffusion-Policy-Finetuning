@@ -1,0 +1,26 @@
+{
+  "config": "config/experiments/cond_a_baseline.yaml",
+  "checkpoint": "robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth",
+  "base_checkpoint": "robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth",
+  "device": "mps",
+  "eval_seed": 1234,
+  "selection_score": 89.4,
+  "metrics": {
+    "eval_nominal_success": 99.0,
+    "eval_train_approach_success": 82.0,
+    "eval_train_pre_grasp_success": 95.0,
+    "eval_ho_approach_success": 76.5,
+    "eval_ho_pre_grasp_success": 89.5,
+    "eval_nominal_mean_grasp_step": 44.76,
+    "eval_nominal_regrasp_rate": 1.52,
+    "eval_train_approach_mean_grasp_step": 64.26,
+    "eval_train_approach_regrasp_rate": 28.05,
+    "eval_train_pre_grasp_mean_grasp_step": 57.01,
+    "eval_train_pre_grasp_regrasp_rate": 21.05,
+    "eval_ho_approach_mean_grasp_step": 87.19,
+    "eval_ho_approach_regrasp_rate": 60.13,
+    "eval_ho_pre_grasp_mean_grasp_step": 89.35,
+    "eval_ho_pre_grasp_regrasp_rate": 85.47,
+    "eval_episodes_per_regime": 200.0
+  }
+}

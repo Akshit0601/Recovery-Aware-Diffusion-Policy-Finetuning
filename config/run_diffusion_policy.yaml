@@ -4,16 +4,16 @@
 
 # Model Checkpoint & Weights
 weights:
-  # Primary checkpoint path used for evaluation
-  checkpoint_path: "/home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth"
+  # Primary checkpoint path used for evaluation (repo-relative or absolute)
+  checkpoint_path: "robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth"
 
   # Available checkpoint weights for quick reference and selection:
-  # - /home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_50_low_dim_v15_success_0.94.pth
-  # - /home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_100_low_dim_v15_success_0.98.pth
-  # - /home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth
-  # - /home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_200.pth
-  # - /home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_250.pth
-  # - /home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/test/20261024164824/last.pth
+  # - robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_50_low_dim_v15_success_0.94.pth
+  # - robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_100_low_dim_v15_success_0.98.pth
+  # - robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth
+  # - robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_200.pth
+  # - robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_250.pth
+  # - robomimic/diffusion_policy_trained_models/test/20261024164824/last.pth
 
 # Rollout Evaluation Settings
 rollout:
@@ -27,7 +27,7 @@ env:
 
 # Rendering & Video Recording
 rendering:
-  render: true                   # Render rollouts on-screen in real time (requires active display/GUI)
+  render: false                  # Render rollouts on-screen in real time (requires active display/GUI; use mjpython on macOS)
   video_path: null                # Path to save evaluation video (.mp4), e.g. "rollout.mp4"; null to disable
   video_skip: 5                   # Record video frame every N simulation steps
 

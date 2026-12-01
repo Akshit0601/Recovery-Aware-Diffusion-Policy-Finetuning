@@ -156,7 +156,11 @@ class DDPMSampler:
         obs_encoder: Optional[nn.Module] = None,
         k_ft_set: Optional[Set[int]] = None,
         min_sampling_std: Optional[float] = None,
-    ) -> Tuple[torch.Tensor, torch.Tensor, List[Dict[str, Any]]]:
+        return_full_chunk: bool = False,
+    ) -> Union[
+        Tuple[torch.Tensor, torch.Tensor, List[Dict[str, Any]]],
+        Tuple[torch.Tensor, torch.Tensor, List[Dict[str, Any]], torch.Tensor],
+    ]:
         """
         Run the complete K-step DDPM reverse diffusion chain, recording (s_t, a^k, k, a^{k-1}, μ, σ).
 
@@ -219,4 +223,6 @@ class DDPMSampler:
         end = start + self.Ta
         executed_actions = naction[:, start:end]
 
+        if return_full_chunk:
+            return executed_actions, obs_cond, recorded_transitions, naction
         return executed_actions, obs_cond, recorded_transitions

@@ -185,3 +185,234 @@ def test_dppo_trainer_integration_smoke():
     for p in trainer.noise_pred_net.diffusion_step_encoder.parameters():
         assert p.requires_grad is False
         assert p.grad is None
+
+
+def test_disjoint_held_out_outer_shell():
+    """Verify held_out draws lie strictly outside the matching train 3D box when disjoint_from_train=True."""
+    cfg = DisturbanceConfig.from_config(
+        dist_cfg={
+            "disjoint_from_train": True,
+            "train": {
+                "approach": {"x_range": [-0.04, 0.04], "y_range": [-0.04, 0.04], "yaw_range_deg": [-45.0, 45.0]},
+                "pre_grasp": {"x_range": [-0.03, 0.03], "y_range": [-0.02, 0.02], "yaw_range_deg": [-20.0, 20.0]},
+            },
+            "held_out": {
+                "approach": {"x_range": [-0.06, 0.06], "y_range": [-0.06, 0.06], "yaw_range_deg": [-90.0, 90.0]},
+                "pre_grasp": {"x_range": [-0.05, 0.05], "y_range": [-0.03, 0.03], "yaw_range_deg": [-35.0, 35.0]},
+            },
+        }
+    )
+    assert cfg.disjoint_from_train is True
+    dm = DisturbanceManager(cfg)
+    plan = dm.plan_episodes(0, 150, 150, mode="held_out")
+    assert len(plan) == 300
+
+    for item in plan:
+        assert item is not None
+        train_box = cfg.train_approach if item["phase"] == PHASE_APPROACHING else cfg.train_pre_grasp
+        assert not DisturbanceManager._in_box(
+            item["delta_x"], item["delta_y"], item["delta_yaw_deg"], train_box
+        )
+
+    # Impossible disjoint spec (held_out contained in train) must raise ValueError
+    nested_cfg = DisturbanceConfig.from_config(
+        dist_cfg={
+            "disjoint_from_train": True,
+            "train": {"approach": {"x_range": [-0.05, 0.05], "y_range": [-0.05, 0.05], "yaw_range_deg": [-45.0, 45.0]}},
+            "held_out": {"approach": {"x_range": [-0.02, 0.02], "y_range": [-0.02, 0.02], "yaw_range_deg": [-10.0, 10.0]}},
+        }
+    )
+    with pytest.raises(ValueError, match="disjoint held_out"):
+        DisturbanceManager(nested_cfg).plan_episodes(0, 1, 0, mode="held_out")
+
+
+def test_inject_disturbance_preserves_framestack_timestep():
+    """Verify inject_disturbance refreshes physics obs without double-incrementing FrameStackWrapper.timestep."""
+    from collections import deque
+
+    class DummySimData:
+        def __init__(self):
+            self.qpos = np.array([0.0, 0.0, 0.82, 1.0, 0.0, 0.0, 0.0], dtype=float)
+            self.qvel = np.ones(6, dtype=float)
+
+        def get_joint_qpos(self, jname):
+            return self.qpos
+
+        def set_joint_qpos(self, jname, qpos):
+            self.qpos = qpos.copy()
+
+        def set_joint_qvel(self, jname, qvel):
+            self.qvel = qvel.copy()
+
+    class DummySimModel:
+        njnt = 1
+
+        def joint_id2name(self, idx):
+            return "cube_joint0"
+
+    class DummySim:
+        def __init__(self):
+            self.data = DummySimData()
+            self.model = DummySimModel()
+            self.forwarded = False
+
+        def forward(self):
+            self.forwarded = True
+
+    class DummyRobosuiteEnv:
+        def __init__(self):
+            self.sim = DummySim()
+
+        def _get_observations(self, force_update=False):
+            return {"object": self.sim.data.qpos[:3].copy()}
+
+    class EnvRobosuite:
+        def __init__(self, inner):
+            self.env = inner
+
+        def get_observation(self, di=None):
+            return {"object": di["object"].copy()}
+
+    class DummyFrameStack:
+        def __init__(self, inner):
+            self.env = inner
+            self.timestep = 21
+            self.update_obs_calls = 0
+            self.obs_history = {
+                "object": deque([np.zeros((1, 3)), np.zeros((1, 3))], maxlen=2),
+                "timesteps": deque([np.array([[20]]), np.array([[21]])], maxlen=2),
+                "actions": deque([np.zeros((1, 7)), np.ones((1, 7))], maxlen=2),
+            }
+
+        def update_obs(self, obs, action=None, reset=False):
+            self.update_obs_calls += 1
+            self.timestep += 1
+
+    rs_env = DummyRobosuiteEnv()
+    wrapped = DummyFrameStack(EnvRobosuite(rs_env))
+
+    dm = DisturbanceManager()
+    dm.reset_episode({
+        "phase": PHASE_APPROACHING,
+        "delta_x": 0.05,
+        "delta_y": -0.02,
+        "delta_z": 0.0,
+        "delta_yaw_deg": 0.0,
+        "delay_steps": 0,
+    })
+    rec = dm.inject_disturbance(wrapped, action=np.zeros(7))
+    assert rec is not None
+    assert rs_env.sim.forwarded is True
+    assert wrapped.update_obs_calls == 0
+    assert wrapped.timestep == 21
+    assert np.allclose(wrapped.obs_history["object"][-1][0], [0.05, -0.02, 0.82])
+    assert int(wrapped.obs_history["timesteps"][-1][0, 0]) == 21
+    assert np.allclose(wrapped.obs_history["actions"][-1][0], np.ones(7))
+
+
+def test_critic_warmup_skips_actor_and_lr_decay_clamps():
+    """Verify update_policy_and_critic(update_actor=False) updates only critic, and _decay_actor_lr stays bounded."""
+    trainer = DPPOTrainer.__new__(DPPOTrainer)
+    trainer.device = torch.device("cpu")
+    trainer.batch_size = 4
+    trainer.epochs = 2
+    trainer.critic = ValueCritic(input_dim=38, hidden_dims=(16, 16))
+    trainer.critic_optimizer = torch.optim.Adam(trainer.critic.parameters(), lr=1e-2)
+    trainer.buffer = DPPORolloutBuffer(gamma=0.99, gae_lambda=0.95)
+    trainer.buffer.start_episode(is_disturbed=False)
+
+    dummy_obs = torch.randn(38)
+    dummy_tr = [{
+        "timestep": 5,
+        "sample": torch.randn(1, 16, 7),
+        "prev_sample": torch.randn(1, 16, 7),
+        "mu": torch.randn(1, 16, 7),
+        "sigma": torch.ones(1, 1, 1) * 0.1,
+    }]
+    trainer.buffer.add_step(dummy_obs, reward=1.0, value=0.0, done=True, denoising_transitions=dummy_tr)
+    trainer.buffer.finish_episode(success=True)
+
+    critic_before = [p.detach().clone() for p in trainer.critic.parameters()]
+    # Deliberately omit noise_pred_net so any actor access would fail
+    metrics = trainer.update_policy_and_critic(update_actor=False)
+    assert metrics["actor_loss"] == 0.0
+    assert metrics["kl_loss"] == 0.0
+    assert metrics["epochs_run"] == 0.0
+    assert metrics["critic_loss"] > 0.0
+    assert any(not torch.equal(b, a) for b, a in zip(critic_before, trainer.critic.parameters()))
+
+    # LR decay guard: actor_lr_min <= actor_lr and n1_decay_iters == 0 safe
+    dummy_param = torch.nn.Parameter(torch.zeros(2))
+    trainer.actor_lr = 3e-6
+    trainer.actor_lr_min = min(1e-5, trainer.actor_lr)
+    trainer.n1_decay_iters = 0
+    trainer.actor_optimizer = torch.optim.AdamW([{"params": [dummy_param], "lr": 3e-6, "name": "cond"}])
+    trainer._decay_actor_lr(5)
+    assert trainer.actor_optimizer.param_groups[0]["lr"] == pytest.approx(3e-6)
+
+    trainer.actor_lr_min = 1e-6
+    trainer.n1_decay_iters = 10
+    trainer._decay_actor_lr(5)
+    assert trainer.actor_optimizer.param_groups[0]["lr"] == pytest.approx(2e-6)
+    trainer._decay_actor_lr(25)
+    assert trainer.actor_optimizer.param_groups[0]["lr"] == pytest.approx(1e-6)
+
+
+def test_runner_loads_dppo_checkpoint_into_nets_and_ema(tmp_path, monkeypatch):
+    """Verify DiffusionPolicyRunner.load_policy writes DPPO policy_state_dict into BOTH nets and ema.averaged_model."""
+    import robomimic.utils.file_utils as FileUtils
+    from src.diffusion_policy_runner import DiffusionPolicyRunner
+
+    class DummyAlgo:
+        def __init__(self):
+            self.nets = {"policy": {"noise_pred_net": torch.nn.Linear(4, 4)}}
+            self.ema = type("EMA", (), {"averaged_model": {"policy": {"noise_pred_net": torch.nn.Linear(4, 4)}}})()
+            self.eval_called = False
+
+        def set_eval(self):
+            self.eval_called = True
+
+    class DummyRolloutPolicy:
+        def __init__(self):
+            self.policy = DummyAlgo()
+
+    target_net = torch.nn.Linear(4, 4)
+    with torch.no_grad():
+        target_net.weight.fill_(0.42)
+        target_net.bias.fill_(-0.13)
+
+    base_path = tmp_path / "base_robomimic.pth"
+    torch.save({"algo_name": "diffusion_policy"}, base_path)
+
+    dppo_path = tmp_path / "dppo_best.pt"
+    torch.save(
+        {
+            "iteration": 10,
+            "base_checkpoint": str(base_path),
+            "policy_state_dict": target_net.state_dict(),
+        },
+        dppo_path,
+    )
+
+    dummy_policy = DummyRolloutPolicy()
+    monkeypatch.setattr(
+        FileUtils,
+        "policy_from_checkpoint",
+        lambda ckpt_dict, device, verbose=False: (dummy_policy, ckpt_dict),
+    )
+
+    runner = DiffusionPolicyRunner(config={"weights": {"checkpoint_path": str(dppo_path)}})
+    runner.device = torch.device("cpu")
+    loaded_policy, _ = runner.load_policy()
+
+    assert loaded_policy is dummy_policy
+    assert dummy_policy.policy.eval_called is True
+    assert torch.allclose(dummy_policy.policy.nets["policy"]["noise_pred_net"].weight, torch.full((4, 4), 0.42))
+    assert torch.allclose(
+        dummy_policy.policy.ema.averaged_model["policy"]["noise_pred_net"].weight,
+        torch.full((4, 4), 0.42),
+    )
+    assert torch.allclose(
+        dummy_policy.policy.ema.averaged_model["policy"]["noise_pred_net"].bias,
+        torch.full((4,), -0.13),
+    )

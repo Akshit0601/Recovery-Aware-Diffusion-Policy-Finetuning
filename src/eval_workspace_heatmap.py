@@ -9,6 +9,7 @@ lifecycle hooks and override methods, without requiring any external YAML config
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -33,7 +34,7 @@ YAW: Union[float, List[float]] = [0.0, 45.0]  # Yaw angle(s) in degrees: e.g. 0.
 OUTPUT_DIR = "results_full/heatmaps"  # Directory to save heatmaps and JSON statistics
 
 DEFAULT_CHECKPOINT_PATH = (
-    "/home/akshit/ece285_proj/robomimic/diffusion_policy_trained_models/"
+    "robomimic/diffusion_policy_trained_models/"
     "test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth"
 )
 
@@ -509,18 +510,30 @@ class WorkspaceHeatmapEvaluator(DiffusionPolicyRunner):
         return out_path
 
 
-def main():
-    yaws = [float(YAW)] if isinstance(YAW, (int, float)) else [float(y) for y in YAW]
+def main(args: Optional[List[str]] = None):
+    default_yaws = [float(YAW)] if isinstance(YAW, (int, float)) else [float(y) for y in YAW]
+    parser = argparse.ArgumentParser(description="Workspace grasp & task failure heatmap evaluation.")
+    parser.add_argument("--checkpoint", type=str, default=DEFAULT_CHECKPOINT_PATH, help="Checkpoint path (.pth or DPPO .pt)")
+    parser.add_argument("--output-dir", type=str, default=OUTPUT_DIR, help="Output directory for heatmaps and JSON")
+    parser.add_argument("--x-min", type=float, default=X_MIN, help="Minimum X coordinate (m)")
+    parser.add_argument("--x-max", type=float, default=X_MAX, help="Maximum X coordinate (m)")
+    parser.add_argument("--y-min", type=float, default=Y_MIN, help="Minimum Y coordinate (m)")
+    parser.add_argument("--y-max", type=float, default=Y_MAX, help="Maximum Y coordinate (m)")
+    parser.add_argument("--resolution", type=int, default=RESOLUTION, help="Grid resolution N (N x N)")
+    parser.add_argument("--trials", type=int, default=1, help="Trials per pose")
+    parser.add_argument("--horizon", type=int, default=200, help="Max sim steps per episode")
+    parser.add_argument("--yaws", type=float, nargs="+", default=default_yaws, help="Yaw angles in degrees")
+    parsed = parser.parse_args(args=args)
 
     evaluator = WorkspaceHeatmapEvaluator(
-        checkpoint_path=DEFAULT_CHECKPOINT_PATH,
-        x_range=(X_MIN, X_MAX),
-        y_range=(Y_MIN, Y_MAX),
-        yaw_degrees=yaws,
-        resolution=RESOLUTION,
-        trials_per_pose=1,
-        horizon=200,
-        output_dir=OUTPUT_DIR,
+        checkpoint_path=parsed.checkpoint,
+        x_range=(parsed.x_min, parsed.x_max),
+        y_range=(parsed.y_min, parsed.y_max),
+        yaw_degrees=parsed.yaws,
+        resolution=parsed.resolution,
+        trials_per_pose=parsed.trials,
+        horizon=parsed.horizon,
+        output_dir=parsed.output_dir,
     )
 
     evaluator.evaluate_all()

@@ -1,0 +1,14 @@
+[2026-11-29 16:16:04] [INFO] Logging to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_a_baseline/eval.log
+[2026-11-29 16:16:04] [INFO] Initializing DPPO Trainer on device: mps
+[2026-11-29 16:16:04] [INFO] Seeded RNGs with experiment.seed=42
+[2026-11-29 16:16:08] [INFO] Created 16 rollout environment(s)
+[2026-11-29 16:16:08] [INFO] Using EMA weights of the pretrained checkpoint as θ_0
+[2026-11-29 16:16:08] [INFO] Fine-tuned denoising steps K_ft (tail): [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[2026-11-29 16:16:08] [INFO] Disturbance spec train_approach: PhaseDisturbanceSpec(x_range=(-0.04, 0.04), y_range=(-0.04, 0.04), yaw_range_deg=(-45.0, 45.0), delay_steps=20)
+[2026-11-29 16:16:08] [INFO] Disturbance spec train_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.03, 0.03), y_range=(-0.02, 0.02), yaw_range_deg=(-20.0, 20.0), delay_steps=0)
+[2026-11-29 16:16:08] [INFO] Disturbance spec ho_approach: PhaseDisturbanceSpec(x_range=(-0.06, 0.06), y_range=(-0.06, 0.06), yaw_range_deg=(-90.0, 90.0), delay_steps=20)
+[2026-11-29 16:16:08] [INFO] Disturbance spec ho_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.05, 0.05), y_range=(-0.03, 0.03), yaw_range_deg=(-35.0, 35.0), delay_steps=5)
+[2026-11-29 16:16:08] [INFO] Frozen θ_time (diffusion_step_encoder).
+[2026-11-29 16:16:08] [INFO] Parameter partition: θ_cond has 24 tensors, θ_rest has 120 tensors.
+[2026-11-29 16:16:08] [INFO] Executing evaluation benchmark...
+[2026-11-29 16:16:08] [INFO] Running evaluation (200 rollouts per regime, 5 regimes, eval_seed=1234)...

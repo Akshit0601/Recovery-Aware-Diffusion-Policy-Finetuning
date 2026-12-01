@@ -30,6 +30,7 @@ rollout:
   min_logprob_std: 0.1       # σ floor used in the PPO ratio and KL anchor (must be >= min_sampling_std)
 
 disturbances:
+  disjoint_from_train: true  # Rejection-sample held_out draws outside the matching train 3D box (Ξ_train ∩ Ξ_ho = ∅)
   train:
     approach:
       x_range: [-0.04, 0.04]
@@ -71,6 +72,7 @@ rl:
   critic_lr: 3e-4            # Critic learning rate
   n1_decay_iters: 100        # N_1 decay iterations for conditioning pathway θ_cond
   total_iterations: 100      # Total training iterations N
+  critic_warmup_iters: 3     # Update critic V_ϕ only for first N warmup iters before actor updates
 
   # Evaluation / model selection (issue #8)
   eval_interval: 10                    # Evaluate every N iterations (plus the final iteration)

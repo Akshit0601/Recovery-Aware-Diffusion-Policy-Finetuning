@@ -1,0 +1,80 @@
+# ==============================================================================
+# Phase 2 — Ablation D2b: 40/60 Mixture, No KL Anchor (β=0.0, 50 Iters)
+#
+# Differs from Condition C ONLY in kl_weight_beta (0.0 vs 0.01) and total_iterations (50).
+# Keeps n1_decay_iters=100 so iterations 1..50 share the EXACT LR schedule of Cond C @ iter 50.
+# Isolates the contribution of analytical KL anchoring vs. 40% nominal replay (H2).
+#
+# Run:
+#   PYTHONPATH=. uv run python -u -m src.train_dppo \
+#     --config config/experiments/d2b_mix_nokl.yaml
+# ==============================================================================
+
+experiment:
+  name: "dppo_d2b_mix_nokl"
+  seed: 42
+  device: "cuda"
+
+weights:
+  pretrained_checkpoint: "robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth"
+  use_ema: true
+  save_dir: "results/exp_d2b_mix_nokl"
+
+rollout:
+  n_episodes: 50
+  num_envs: 16
+  horizon: 400
+  nominal_fraction: 0.4
+  disturbed_fraction: 0.6
+  phase_ratio: [0.5, 0.5]
+  k_ft_mode: "tail"
+  k_ft_stride: 1
+  k_ft_tail_m: 10
+  min_sampling_std: 0.1
+  min_logprob_std: 0.1
+
+disturbances:
+  disjoint_from_train: true
+  train:
+    approach:
+      x_range: [-0.04, 0.04]
+      y_range: [-0.04, 0.04]
+      yaw_range_deg: [-45.0, 45.0]
+      delay_steps: 20
+    pre_grasp:
+      x_range: [-0.03, 0.03]
+      y_range: [-0.02, 0.02]
+      yaw_range_deg: [-20.0, 20.0]
+      delay_steps: 0
+  held_out:
+    approach:
+      x_range: [-0.06, 0.06]
+      y_range: [-0.06, 0.06]
+      yaw_range_deg: [-90.0, 90.0]
+      delay_steps: 20
+    pre_grasp:
+      x_range: [-0.05, 0.05]
+      y_range: [-0.03, 0.03]
+      yaw_range_deg: [-35.0, 35.0]
+      delay_steps: 5
+
+rl:
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.1
+  kl_weight_beta: 0.0            # ABLATION: no KL anchor (40% nominal replay only)
+  critic_weight_cv: 0.5
+  epochs: 10
+  target_kl: 0.005
+  batch_size: 512
+  actor_lr: 3e-6
+  actor_lr_min: 1e-6
+  critic_lr: 3e-4
+  n1_decay_iters: 100            # Matched to Cond C LR trajectory over iters 1..50
+  total_iterations: 50
+  critic_warmup_iters: 3
+  eval_interval: 10
+  eval_episodes_per_regime: 30
+  eval_seed: 1234
+  eval_at_start: true
+  final_eval_episodes_per_regime: 200

@@ -1,0 +1,62 @@
+{
+  "artifacts": {
+    "training_curves_png": "results/figures/training_curves.png",
+    "training_curves_pdf": "results/figures/training_curves.pdf",
+    "benchmark_comparison_png": "results/figures/benchmark_comparison.png",
+    "benchmark_comparison_pdf": "results/figures/benchmark_comparison.pdf",
+    "grasp_timing_comparison_png": "results/figures/grasp_timing_comparison.png",
+    "grasp_timing_comparison_pdf": "results/figures/grasp_timing_comparison.pdf"
+  },
+  "conditions": [
+    {
+      "label": "Cond A: Pretrained",
+      "n_per_regime": 200,
+      "is_final": true,
+      "pareto_score": 89.39999999999999,
+      "metrics": {
+        "eval_nominal_success": 99.0,
+        "eval_train_approach_success": 82.0,
+        "eval_train_pre_grasp_success": 95.0,
+        "eval_ho_approach_success": 76.5,
+        "eval_ho_pre_grasp_success": 89.5,
+        "eval_nominal_mean_grasp_step": 44.76,
+        "eval_nominal_regrasp_rate": 1.52,
+        "eval_train_approach_mean_grasp_step": 64.26,
+        "eval_train_approach_regrasp_rate": 28.05,
+        "eval_train_pre_grasp_mean_grasp_step": 57.01,
+        "eval_train_pre_grasp_regrasp_rate": 21.05,
+        "eval_ho_approach_mean_grasp_step": 87.19,
+        "eval_ho_approach_regrasp_rate": 60.13,
+        "eval_ho_pre_grasp_mean_grasp_step": 89.35,
+        "eval_ho_pre_grasp_regrasp_rate": 85.47,
+        "eval_episodes_per_regime": 200.0
+      }
+    },
+    {
+      "label": "Cond C: Recovery DPPO",
+      "n_per_regime": 200,
+      "is_final": true,
+      "pareto_score": 94.9,
+      "metrics": {
+        "iteration": "final",
+        "best_checkpoint": "/Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_90.pt",
+        "eval_nominal_success": 100.0,
+        "eval_train_approach_success": 84.5,
+        "eval_train_pre_grasp_success": 98.5,
+        "eval_ho_approach_success": 84.0,
+        "eval_ho_pre_grasp_success": 99.0,
+        "eval_nominal_mean_grasp_step": 44.755,
+        "eval_nominal_regrasp_rate": 3.0,
+        "eval_train_approach_mean_grasp_step": 70.17159763313609,
+        "eval_train_approach_regrasp_rate": 33.72781065088758,
+        "eval_train_pre_grasp_mean_grasp_step": 61.49238578680203,
+        "eval_train_pre_grasp_regrasp_rate": 29.949238578680205,
+        "eval_ho_approach_mean_grasp_step": 84.30357142857143,
+        "eval_ho_approach_regrasp_rate": 58.92857142857143,
+        "eval_ho_pre_grasp_mean_grasp_step": 93.42424242424242,
+        "eval_ho_pre_grasp_regrasp_rate": 89.39393939393939,
+        "eval_episodes_per_regime": 200.0
+      }
+    }
+  ]
+}

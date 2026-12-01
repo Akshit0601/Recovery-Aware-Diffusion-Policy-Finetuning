@@ -1,0 +1,656 @@
+[2026-11-29 17:21:53] [INFO] Logging to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/train.log
+[2026-11-29 17:21:53] [INFO] Initializing DPPO Trainer on device: mps
+[2026-11-29 17:21:53] [INFO] Seeded RNGs with experiment.seed=42
+[2026-11-29 17:21:55] [INFO] Created 16 rollout environment(s)
+[2026-11-29 17:21:55] [INFO] Using EMA weights of the pretrained checkpoint as θ_0
+[2026-11-29 17:21:56] [INFO] Fine-tuned denoising steps K_ft (tail): [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[2026-11-29 17:21:56] [INFO] Disturbance spec train_approach: PhaseDisturbanceSpec(x_range=(-0.04, 0.04), y_range=(-0.04, 0.04), yaw_range_deg=(-45.0, 45.0), delay_steps=20)
+[2026-11-29 17:21:56] [INFO] Disturbance spec train_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.03, 0.03), y_range=(-0.02, 0.02), yaw_range_deg=(-20.0, 20.0), delay_steps=0)
+[2026-11-29 17:21:56] [INFO] Disturbance spec ho_approach: PhaseDisturbanceSpec(x_range=(-0.06, 0.06), y_range=(-0.06, 0.06), yaw_range_deg=(-90.0, 90.0), delay_steps=20)
+[2026-11-29 17:21:56] [INFO] Disturbance spec ho_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.05, 0.05), y_range=(-0.03, 0.03), yaw_range_deg=(-35.0, 35.0), delay_steps=5)
+[2026-11-29 17:21:56] [INFO] Frozen θ_time (diffusion_step_encoder).
+[2026-11-29 17:21:56] [INFO] Parameter partition: θ_cond has 24 tensors, θ_rest has 120 tensors.
+[2026-11-29 17:21:56] [INFO] Starting DPPO Training for 100 iterations, 50 episodes/iter.
+[2026-11-29 17:21:56] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 17:24:17] [INFO] Logging to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/train.log
+[2026-11-29 17:24:17] [INFO] Initializing DPPO Trainer on device: mps
+[2026-11-29 17:24:17] [INFO] Seeded RNGs with experiment.seed=42
+[2026-11-29 17:24:20] [INFO] Created 16 rollout environment(s)
+[2026-11-29 17:24:20] [INFO] Using EMA weights of the pretrained checkpoint as θ_0
+[2026-11-29 17:24:20] [INFO] Fine-tuned denoising steps K_ft (tail): [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[2026-11-29 17:24:20] [INFO] Disturbance spec train_approach: PhaseDisturbanceSpec(x_range=(-0.04, 0.04), y_range=(-0.04, 0.04), yaw_range_deg=(-45.0, 45.0), delay_steps=20)
+[2026-11-29 17:24:20] [INFO] Disturbance spec train_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.03, 0.03), y_range=(-0.02, 0.02), yaw_range_deg=(-20.0, 20.0), delay_steps=0)
+[2026-11-29 17:24:20] [INFO] Disturbance spec ho_approach: PhaseDisturbanceSpec(x_range=(-0.06, 0.06), y_range=(-0.06, 0.06), yaw_range_deg=(-90.0, 90.0), delay_steps=20)
+[2026-11-29 17:24:20] [INFO] Disturbance spec ho_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.05, 0.05), y_range=(-0.03, 0.03), yaw_range_deg=(-35.0, 35.0), delay_steps=5)
+[2026-11-29 17:24:20] [INFO] Frozen θ_time (diffusion_step_encoder).
+[2026-11-29 17:24:20] [INFO] Parameter partition: θ_cond has 24 tensors, θ_rest has 120 tensors.
+[2026-11-29 17:24:20] [INFO] Starting DPPO Training for 100 iterations, 50 episodes/iter.
+[2026-11-29 17:24:20] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 17:31:58] [INFO] Baseline (pretrained, iter 0): Nominal=100.0% (t=44.8), TrainApp=73.3%, TrainPre=100.0%, HO App=80.0% (t=68.6, re=37.5%), HO Pre=80.0% (t=91.3, re=83.3%) (n=30/regime, score=88.00)
+[2026-11-29 17:31:58] [INFO] 
+--- Iteration 1 / 100 ---
+[2026-11-29 17:34:49] [INFO] Rollout: Nominal=85.0%, Approach=80.0%, Pre-Grasp=86.7%
+[2026-11-29 17:34:50] [INFO] Critic warmup iter 1/3: CriticLoss=0.1544 (actor update skipped)
+[2026-11-29 17:34:50] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 17:34:50] [INFO] 
+--- Iteration 2 / 100 ---
+[2026-11-29 17:37:18] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-29 17:37:18] [INFO] Critic warmup iter 2/3: CriticLoss=0.0806 (actor update skipped)
+[2026-11-29 17:37:19] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 17:37:19] [INFO] 
+--- Iteration 3 / 100 ---
+[2026-11-29 17:39:53] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=80.0%
+[2026-11-29 17:39:53] [INFO] Critic warmup iter 3/3: CriticLoss=0.0303 (actor update skipped)
+[2026-11-29 17:39:53] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 17:39:53] [INFO] 
+--- Iteration 4 / 100 ---
+[2026-11-29 17:42:18] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-29 17:46:11] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 17:46:11] [INFO] Update: ActorLoss=-0.0373, CriticLoss=0.0250, KLLoss=0.0026, ClipFrac=0.248, ApproxKL=0.0036, Epochs=6
+[2026-11-29 17:46:12] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 17:46:12] [INFO] 
+--- Iteration 5 / 100 ---
+[2026-11-29 17:48:30] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=80.0%
+[2026-11-29 17:51:59] [INFO] Early stop after epoch 6/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 17:51:59] [INFO] Update: ActorLoss=-0.0321, CriticLoss=0.0185, KLLoss=0.0054, ClipFrac=0.208, ApproxKL=0.0031, Epochs=6
+[2026-11-29 17:52:00] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 17:52:00] [INFO] 
+--- Iteration 6 / 100 ---
+[2026-11-29 17:54:45] [INFO] Rollout: Nominal=95.0%, Approach=66.7%, Pre-Grasp=80.0%
+[2026-11-29 17:59:54] [INFO] Early stop after epoch 7/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-29 17:59:54] [INFO] Update: ActorLoss=-0.0331, CriticLoss=0.0301, KLLoss=0.0088, ClipFrac=0.229, ApproxKL=0.0035, Epochs=7
+[2026-11-29 17:59:55] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 17:59:55] [INFO] 
+--- Iteration 7 / 100 ---
+[2026-11-29 18:02:56] [INFO] Rollout: Nominal=95.0%, Approach=60.0%, Pre-Grasp=80.0%
+[2026-11-29 18:07:45] [INFO] Early stop after epoch 6/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 18:07:45] [INFO] Update: ActorLoss=-0.0318, CriticLoss=0.0297, KLLoss=0.0120, ClipFrac=0.213, ApproxKL=0.0032, Epochs=6
+[2026-11-29 18:07:46] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:07:46] [INFO] 
+--- Iteration 8 / 100 ---
+[2026-11-29 18:10:30] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-29 18:14:50] [INFO] Early stop after epoch 6/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 18:14:50] [INFO] Update: ActorLoss=-0.0331, CriticLoss=0.0358, KLLoss=0.0154, ClipFrac=0.212, ApproxKL=0.0032, Epochs=6
+[2026-11-29 18:14:50] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:14:50] [INFO] 
+--- Iteration 9 / 100 ---
+[2026-11-29 18:17:39] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=80.0%
+[2026-11-29 18:21:53] [INFO] Early stop after epoch 6/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 18:21:53] [INFO] Update: ActorLoss=-0.0294, CriticLoss=0.0279, KLLoss=0.0182, ClipFrac=0.206, ApproxKL=0.0032, Epochs=6
+[2026-11-29 18:21:54] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:21:54] [INFO] 
+--- Iteration 10 / 100 ---
+[2026-11-29 18:24:02] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-29 18:27:18] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 18:27:18] [INFO] Update: ActorLoss=-0.0309, CriticLoss=0.0246, KLLoss=0.0187, ClipFrac=0.216, ApproxKL=0.0033, Epochs=6
+[2026-11-29 18:27:18] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 18:34:47] [INFO] Evaluation (iter 10): Nominal=100.0% (t=44.8), TrainApp=76.7%, TrainPre=96.7%, HO App=76.7% (t=81.7, re=47.8%), HO Pre=93.3% (t=89.9, re=75.0%) (n=30/regime, score=91.00)
+[2026-11-29 18:34:48] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_10.pt
+[2026-11-29 18:34:49] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:34:49] [INFO] 
+--- Iteration 11 / 100 ---
+[2026-11-29 18:37:09] [INFO] Rollout: Nominal=85.0%, Approach=93.3%, Pre-Grasp=93.3%
+[2026-11-29 18:40:38] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 18:40:38] [INFO] Update: ActorLoss=-0.0320, CriticLoss=0.0246, KLLoss=0.0227, ClipFrac=0.211, ApproxKL=0.0032, Epochs=6
+[2026-11-29 18:40:39] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:40:39] [INFO] 
+--- Iteration 12 / 100 ---
+[2026-11-29 18:43:17] [INFO] Rollout: Nominal=85.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-29 18:47:49] [INFO] Early stop after epoch 6/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-29 18:47:49] [INFO] Update: ActorLoss=-0.0310, CriticLoss=0.0343, KLLoss=0.0279, ClipFrac=0.218, ApproxKL=0.0033, Epochs=6
+[2026-11-29 18:47:50] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:47:50] [INFO] 
+--- Iteration 13 / 100 ---
+[2026-11-29 18:50:20] [INFO] Rollout: Nominal=100.0%, Approach=66.7%, Pre-Grasp=86.7%
+[2026-11-29 18:54:54] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 18:54:54] [INFO] Update: ActorLoss=-0.0292, CriticLoss=0.0502, KLLoss=0.0326, ClipFrac=0.224, ApproxKL=0.0034, Epochs=6
+[2026-11-29 18:54:55] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 18:54:55] [INFO] 
+--- Iteration 14 / 100 ---
+[2026-11-29 18:57:54] [INFO] Rollout: Nominal=100.0%, Approach=46.7%, Pre-Grasp=93.3%
+[2026-11-29 19:02:34] [INFO] Early stop after epoch 6/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 19:02:34] [INFO] Update: ActorLoss=-0.0312, CriticLoss=0.0395, KLLoss=0.0370, ClipFrac=0.216, ApproxKL=0.0033, Epochs=6
+[2026-11-29 19:02:35] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:02:35] [INFO] 
+--- Iteration 15 / 100 ---
+[2026-11-29 19:05:50] [INFO] Rollout: Nominal=90.0%, Approach=60.0%, Pre-Grasp=86.7%
+[2026-11-29 19:10:40] [INFO] Early stop after epoch 6/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-29 19:10:40] [INFO] Update: ActorLoss=-0.0325, CriticLoss=0.0497, KLLoss=0.0394, ClipFrac=0.227, ApproxKL=0.0034, Epochs=6
+[2026-11-29 19:10:40] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:10:40] [INFO] 
+--- Iteration 16 / 100 ---
+[2026-11-29 19:13:07] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=86.7%
+[2026-11-29 19:17:02] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 19:17:02] [INFO] Update: ActorLoss=-0.0328, CriticLoss=0.0478, KLLoss=0.0445, ClipFrac=0.227, ApproxKL=0.0034, Epochs=6
+[2026-11-29 19:17:03] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:17:03] [INFO] 
+--- Iteration 17 / 100 ---
+[2026-11-29 19:20:00] [INFO] Rollout: Nominal=85.0%, Approach=73.3%, Pre-Grasp=80.0%
+[2026-11-29 19:25:52] [INFO] Early stop after epoch 7/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-29 19:25:52] [INFO] Update: ActorLoss=-0.0332, CriticLoss=0.0788, KLLoss=0.0482, ClipFrac=0.241, ApproxKL=0.0036, Epochs=7
+[2026-11-29 19:25:53] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:25:53] [INFO] 
+--- Iteration 18 / 100 ---
+[2026-11-29 19:28:25] [INFO] Rollout: Nominal=90.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-29 19:32:15] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-29 19:32:15] [INFO] Update: ActorLoss=-0.0304, CriticLoss=0.0630, KLLoss=0.0519, ClipFrac=0.213, ApproxKL=0.0033, Epochs=6
+[2026-11-29 19:32:16] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:32:16] [INFO] 
+--- Iteration 19 / 100 ---
+[2026-11-29 19:34:32] [INFO] Rollout: Nominal=90.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-29 19:38:05] [INFO] Early stop after epoch 6/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-29 19:38:05] [INFO] Update: ActorLoss=-0.0313, CriticLoss=0.0588, KLLoss=0.0572, ClipFrac=0.215, ApproxKL=0.0032, Epochs=6
+[2026-11-29 19:38:06] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:38:06] [INFO] 
+--- Iteration 20 / 100 ---
+[2026-11-29 19:40:17] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=86.7%
+[2026-11-29 19:43:36] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 19:43:36] [INFO] Update: ActorLoss=-0.0302, CriticLoss=0.0384, KLLoss=0.0573, ClipFrac=0.224, ApproxKL=0.0034, Epochs=6
+[2026-11-29 19:43:36] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 19:50:12] [INFO] Evaluation (iter 20): Nominal=96.7% (t=45.3), TrainApp=76.7%, TrainPre=100.0%, HO App=90.0% (t=79.9, re=55.6%), HO Pre=93.3% (t=103.5, re=89.3%) (n=30/regime, score=93.67)
+[2026-11-29 19:50:12] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_20.pt
+[2026-11-29 19:50:13] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:50:13] [INFO] 
+--- Iteration 21 / 100 ---
+[2026-11-29 19:52:14] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=93.3%
+[2026-11-29 19:55:05] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-29 19:55:05] [INFO] Update: ActorLoss=-0.0279, CriticLoss=0.0466, KLLoss=0.0587, ClipFrac=0.212, ApproxKL=0.0032, Epochs=6
+[2026-11-29 19:55:06] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 19:55:06] [INFO] 
+--- Iteration 22 / 100 ---
+[2026-11-29 19:57:52] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=73.3%
+[2026-11-29 20:02:32] [INFO] Early stop after epoch 6/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-29 20:02:32] [INFO] Update: ActorLoss=-0.0312, CriticLoss=0.0514, KLLoss=0.0653, ClipFrac=0.218, ApproxKL=0.0033, Epochs=6
+[2026-11-29 20:02:33] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:02:33] [INFO] 
+--- Iteration 23 / 100 ---
+[2026-11-29 20:05:16] [INFO] Rollout: Nominal=95.0%, Approach=60.0%, Pre-Grasp=86.7%
+[2026-11-29 20:09:42] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-29 20:09:42] [INFO] Update: ActorLoss=-0.0336, CriticLoss=0.0800, KLLoss=0.0708, ClipFrac=0.239, ApproxKL=0.0036, Epochs=6
+[2026-11-29 20:09:43] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:09:43] [INFO] 
+--- Iteration 24 / 100 ---
+[2026-11-29 20:11:54] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-29 20:15:14] [INFO] Early stop after epoch 6/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-29 20:15:14] [INFO] Update: ActorLoss=-0.0290, CriticLoss=0.0647, KLLoss=0.0706, ClipFrac=0.207, ApproxKL=0.0033, Epochs=6
+[2026-11-29 20:15:15] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:15:15] [INFO] 
+--- Iteration 25 / 100 ---
+[2026-11-29 20:17:21] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-29 20:20:37] [INFO] Early stop after epoch 6/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-29 20:20:37] [INFO] Update: ActorLoss=-0.0295, CriticLoss=0.0345, KLLoss=0.0709, ClipFrac=0.208, ApproxKL=0.0031, Epochs=6
+[2026-11-29 20:20:38] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:20:38] [INFO] 
+--- Iteration 26 / 100 ---
+[2026-11-29 20:22:51] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-29 20:26:20] [INFO] Early stop after epoch 6/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-29 20:26:20] [INFO] Update: ActorLoss=-0.0300, CriticLoss=0.0791, KLLoss=0.0762, ClipFrac=0.219, ApproxKL=0.0034, Epochs=6
+[2026-11-29 20:26:21] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:26:21] [INFO] 
+--- Iteration 27 / 100 ---
+[2026-11-29 20:28:19] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-29 20:30:55] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 20:30:55] [INFO] Update: ActorLoss=-0.0272, CriticLoss=0.0644, KLLoss=0.0836, ClipFrac=0.194, ApproxKL=0.0029, Epochs=5
+[2026-11-29 20:30:55] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:30:55] [INFO] 
+--- Iteration 28 / 100 ---
+[2026-11-29 20:33:14] [INFO] Rollout: Nominal=100.0%, Approach=66.7%, Pre-Grasp=93.3%
+[2026-11-29 20:36:57] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-29 20:36:57] [INFO] Update: ActorLoss=-0.0262, CriticLoss=0.0817, KLLoss=0.0914, ClipFrac=0.221, ApproxKL=0.0034, Epochs=6
+[2026-11-29 20:36:58] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:36:58] [INFO] 
+--- Iteration 29 / 100 ---
+[2026-11-29 20:39:24] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=86.7%
+[2026-11-29 20:43:15] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 20:43:15] [INFO] Update: ActorLoss=-0.0291, CriticLoss=0.1163, KLLoss=0.0915, ClipFrac=0.227, ApproxKL=0.0035, Epochs=6
+[2026-11-29 20:43:16] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:43:16] [INFO] 
+--- Iteration 30 / 100 ---
+[2026-11-29 20:45:29] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-29 20:48:58] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-29 20:48:58] [INFO] Update: ActorLoss=-0.0289, CriticLoss=0.0724, KLLoss=0.0941, ClipFrac=0.213, ApproxKL=0.0033, Epochs=6
+[2026-11-29 20:48:58] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 20:55:23] [INFO] Evaluation (iter 30): Nominal=96.7% (t=44.6), TrainApp=83.3%, TrainPre=96.7%, HO App=83.3% (t=79.8, re=48.0%), HO Pre=96.7% (t=86.5, re=72.4%) (n=30/regime, score=92.67)
+[2026-11-29 20:55:24] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 20:55:24] [INFO] 
+--- Iteration 31 / 100 ---
+[2026-11-29 20:57:44] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-29 21:01:17] [INFO] Early stop after epoch 6/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-29 21:01:17] [INFO] Update: ActorLoss=-0.0260, CriticLoss=0.1183, KLLoss=0.0934, ClipFrac=0.185, ApproxKL=0.0030, Epochs=6
+[2026-11-29 21:01:18] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 21:01:18] [INFO] 
+--- Iteration 32 / 100 ---
+[2026-11-29 21:03:22] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-29 21:07:10] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-29 21:07:10] [INFO] Update: ActorLoss=-0.0316, CriticLoss=0.0319, KLLoss=0.0997, ClipFrac=0.218, ApproxKL=0.0033, Epochs=6
+[2026-11-29 21:07:11] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 21:07:11] [INFO] 
+--- Iteration 33 / 100 ---
+[2026-11-29 21:16:45] [INFO] Rollout: Nominal=90.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-29 21:25:41] [INFO] Early stop after epoch 5/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-29 21:25:41] [INFO] Update: ActorLoss=-0.0242, CriticLoss=0.0744, KLLoss=0.1000, ClipFrac=0.183, ApproxKL=0.0030, Epochs=5
+[2026-11-29 21:25:42] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 21:25:42] [INFO] 
+--- Iteration 34 / 100 ---
+[2026-11-29 21:32:04] [INFO] Rollout: Nominal=90.0%, Approach=93.3%, Pre-Grasp=80.0%
+[2026-11-29 21:43:37] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 21:43:37] [INFO] Update: ActorLoss=-0.0329, CriticLoss=0.0854, KLLoss=0.1041, ClipFrac=0.218, ApproxKL=0.0033, Epochs=6
+[2026-11-29 21:43:38] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 21:43:38] [INFO] 
+--- Iteration 35 / 100 ---
+[2026-11-29 21:50:18] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=80.0%
+[2026-11-29 22:06:07] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-29 22:06:07] [INFO] Update: ActorLoss=-0.0282, CriticLoss=0.1250, KLLoss=0.1051, ClipFrac=0.227, ApproxKL=0.0035, Epochs=6
+[2026-11-29 22:06:08] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 22:06:08] [INFO] 
+--- Iteration 36 / 100 ---
+[2026-11-29 22:15:01] [INFO] Rollout: Nominal=100.0%, Approach=100.0%, Pre-Grasp=93.3%
+[2026-11-29 22:22:41] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-29 22:22:41] [INFO] Update: ActorLoss=-0.0321, CriticLoss=0.0300, KLLoss=0.1031, ClipFrac=0.218, ApproxKL=0.0033, Epochs=6
+[2026-11-29 22:22:42] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 22:22:42] [INFO] 
+--- Iteration 37 / 100 ---
+[2026-11-29 22:30:39] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=100.0%
+[2026-11-29 22:40:53] [INFO] Early stop after epoch 6/10: approx_kl 0.0057 > target_kl 0.005
+[2026-11-29 22:40:53] [INFO] Update: ActorLoss=-0.0260, CriticLoss=0.0596, KLLoss=0.1148, ClipFrac=0.187, ApproxKL=0.0031, Epochs=6
+[2026-11-29 22:40:54] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 22:40:54] [INFO] 
+--- Iteration 38 / 100 ---
+[2026-11-29 22:54:29] [INFO] Rollout: Nominal=85.0%, Approach=66.7%, Pre-Grasp=93.3%
+[2026-11-29 23:08:10] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-29 23:08:10] [INFO] Update: ActorLoss=-0.0290, CriticLoss=0.1184, KLLoss=0.1233, ClipFrac=0.225, ApproxKL=0.0035, Epochs=6
+[2026-11-29 23:08:11] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 23:08:11] [INFO] 
+--- Iteration 39 / 100 ---
+[2026-11-29 23:15:12] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-29 23:24:29] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-29 23:24:29] [INFO] Update: ActorLoss=-0.0356, CriticLoss=0.0455, KLLoss=0.1270, ClipFrac=0.166, ApproxKL=0.0030, Epochs=5
+[2026-11-29 23:24:30] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 23:24:30] [INFO] 
+--- Iteration 40 / 100 ---
+[2026-11-29 23:33:18] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-29 23:44:42] [INFO] Early stop after epoch 5/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-29 23:44:42] [INFO] Update: ActorLoss=-0.0252, CriticLoss=0.0540, KLLoss=0.1223, ClipFrac=0.187, ApproxKL=0.0030, Epochs=5
+[2026-11-29 23:44:42] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 00:09:34] [INFO] Evaluation (iter 40): Nominal=100.0% (t=43.3), TrainApp=80.0%, TrainPre=100.0%, HO App=76.7% (t=72.0, re=43.5%), HO Pre=93.3% (t=88.5, re=82.1%) (n=30/regime, score=91.00)
+[2026-11-30 00:09:50] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 00:09:50] [INFO] 
+--- Iteration 41 / 100 ---
+[2026-11-30 00:20:24] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-30 00:31:59] [INFO] Early stop after epoch 5/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-30 00:31:59] [INFO] Update: ActorLoss=-0.0240, CriticLoss=0.0699, KLLoss=0.1267, ClipFrac=0.189, ApproxKL=0.0031, Epochs=5
+[2026-11-30 00:32:00] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 00:32:00] [INFO] 
+--- Iteration 42 / 100 ---
+[2026-11-30 00:42:21] [INFO] Rollout: Nominal=85.0%, Approach=86.7%, Pre-Grasp=100.0%
+[2026-11-30 00:54:25] [INFO] Early stop after epoch 5/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-30 00:54:25] [INFO] Update: ActorLoss=-0.0266, CriticLoss=0.0904, KLLoss=0.1346, ClipFrac=0.181, ApproxKL=0.0031, Epochs=5
+[2026-11-30 00:54:26] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 00:54:26] [INFO] 
+--- Iteration 43 / 100 ---
+[2026-11-30 01:01:43] [INFO] Rollout: Nominal=90.0%, Approach=86.7%, Pre-Grasp=86.7%
+[2026-11-30 01:18:10] [INFO] Early stop after epoch 5/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-30 01:18:10] [INFO] Update: ActorLoss=-0.0299, CriticLoss=0.0750, KLLoss=0.1481, ClipFrac=0.208, ApproxKL=0.0032, Epochs=5
+[2026-11-30 01:18:11] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 01:18:11] [INFO] 
+--- Iteration 44 / 100 ---
+[2026-11-30 01:24:21] [INFO] Rollout: Nominal=90.0%, Approach=93.3%, Pre-Grasp=86.7%
+[2026-11-30 01:30:56] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 01:30:56] [INFO] Update: ActorLoss=-0.0338, CriticLoss=0.0974, KLLoss=0.1348, ClipFrac=0.189, ApproxKL=0.0031, Epochs=5
+[2026-11-30 01:30:57] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 01:30:57] [INFO] 
+--- Iteration 45 / 100 ---
+[2026-11-30 01:41:29] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-30 01:45:10] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 01:45:10] [INFO] Update: ActorLoss=-0.0253, CriticLoss=0.0801, KLLoss=0.1479, ClipFrac=0.196, ApproxKL=0.0032, Epochs=5
+[2026-11-30 01:45:11] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 01:45:11] [INFO] 
+--- Iteration 46 / 100 ---
+[2026-11-30 01:47:14] [INFO] Rollout: Nominal=90.0%, Approach=93.3%, Pre-Grasp=86.7%
+[2026-11-30 01:49:56] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 01:49:56] [INFO] Update: ActorLoss=-0.0260, CriticLoss=0.1214, KLLoss=0.1426, ClipFrac=0.197, ApproxKL=0.0032, Epochs=5
+[2026-11-30 01:49:57] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 01:49:57] [INFO] 
+--- Iteration 47 / 100 ---
+[2026-11-30 01:52:05] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-30 01:55:35] [INFO] Early stop after epoch 6/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 01:55:35] [INFO] Update: ActorLoss=-0.0245, CriticLoss=0.1229, KLLoss=0.1513, ClipFrac=0.202, ApproxKL=0.0033, Epochs=6
+[2026-11-30 01:55:36] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 01:55:36] [INFO] 
+--- Iteration 48 / 100 ---
+[2026-11-30 01:57:50] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-30 02:01:27] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 02:01:27] [INFO] Update: ActorLoss=-0.0289, CriticLoss=0.0775, KLLoss=0.1496, ClipFrac=0.208, ApproxKL=0.0033, Epochs=6
+[2026-11-30 02:01:28] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:01:28] [INFO] 
+--- Iteration 49 / 100 ---
+[2026-11-30 02:03:49] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 02:06:56] [INFO] Early stop after epoch 5/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 02:06:56] [INFO] Update: ActorLoss=-0.0233, CriticLoss=0.0962, KLLoss=0.1602, ClipFrac=0.195, ApproxKL=0.0032, Epochs=5
+[2026-11-30 02:06:57] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:06:57] [INFO] 
+--- Iteration 50 / 100 ---
+[2026-11-30 02:09:47] [INFO] Rollout: Nominal=85.0%, Approach=86.7%, Pre-Grasp=86.7%
+[2026-11-30 02:13:52] [INFO] Early stop after epoch 5/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 02:13:52] [INFO] Update: ActorLoss=-0.0270, CriticLoss=0.0927, KLLoss=0.1677, ClipFrac=0.201, ApproxKL=0.0032, Epochs=5
+[2026-11-30 02:13:52] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 02:21:21] [INFO] Evaluation (iter 50): Nominal=96.7% (t=44.0), TrainApp=76.7%, TrainPre=100.0%, HO App=90.0% (t=88.2, re=51.9%), HO Pre=100.0% (t=84.5, re=80.0%) (n=30/regime, score=95.67)
+[2026-11-30 02:21:21] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_50.pt
+[2026-11-30 02:21:22] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:21:22] [INFO] 
+--- Iteration 51 / 100 ---
+[2026-11-30 02:24:25] [INFO] Rollout: Nominal=90.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 02:28:25] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 02:28:25] [INFO] Update: ActorLoss=-0.0256, CriticLoss=0.0760, KLLoss=0.1702, ClipFrac=0.193, ApproxKL=0.0032, Epochs=5
+[2026-11-30 02:28:26] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:28:26] [INFO] 
+--- Iteration 52 / 100 ---
+[2026-11-30 02:30:55] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-30 02:34:56] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-30 02:34:56] [INFO] Update: ActorLoss=-0.0286, CriticLoss=0.0426, KLLoss=0.1651, ClipFrac=0.227, ApproxKL=0.0036, Epochs=6
+[2026-11-30 02:34:57] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:34:57] [INFO] 
+--- Iteration 53 / 100 ---
+[2026-11-30 02:37:54] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-30 02:42:45] [INFO] Early stop after epoch 6/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-30 02:42:45] [INFO] Update: ActorLoss=-0.0301, CriticLoss=0.0488, KLLoss=0.1810, ClipFrac=0.215, ApproxKL=0.0035, Epochs=6
+[2026-11-30 02:42:46] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:42:46] [INFO] 
+--- Iteration 54 / 100 ---
+[2026-11-30 02:44:57] [INFO] Rollout: Nominal=100.0%, Approach=100.0%, Pre-Grasp=86.7%
+[2026-11-30 02:48:12] [INFO] Early stop after epoch 6/10: approx_kl 0.0057 > target_kl 0.005
+[2026-11-30 02:48:12] [INFO] Update: ActorLoss=-0.0266, CriticLoss=0.0191, KLLoss=0.1681, ClipFrac=0.207, ApproxKL=0.0033, Epochs=6
+[2026-11-30 02:48:13] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:48:13] [INFO] 
+--- Iteration 55 / 100 ---
+[2026-11-30 02:51:45] [INFO] Rollout: Nominal=95.0%, Approach=53.3%, Pre-Grasp=93.3%
+[2026-11-30 02:56:46] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 02:56:46] [INFO] Update: ActorLoss=-0.0271, CriticLoss=0.0719, KLLoss=0.1914, ClipFrac=0.208, ApproxKL=0.0033, Epochs=5
+[2026-11-30 02:56:47] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 02:56:47] [INFO] 
+--- Iteration 56 / 100 ---
+[2026-11-30 02:59:12] [INFO] Rollout: Nominal=100.0%, Approach=93.3%, Pre-Grasp=86.7%
+[2026-11-30 03:02:26] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 03:02:26] [INFO] Update: ActorLoss=-0.0279, CriticLoss=0.0434, KLLoss=0.1799, ClipFrac=0.185, ApproxKL=0.0030, Epochs=5
+[2026-11-30 03:02:27] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:02:27] [INFO] 
+--- Iteration 57 / 100 ---
+[2026-11-30 03:05:00] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-30 03:09:25] [INFO] Early stop after epoch 6/10: approx_kl 0.0057 > target_kl 0.005
+[2026-11-30 03:09:25] [INFO] Update: ActorLoss=-0.0291, CriticLoss=0.0266, KLLoss=0.1782, ClipFrac=0.213, ApproxKL=0.0034, Epochs=6
+[2026-11-30 03:09:26] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:09:26] [INFO] 
+--- Iteration 58 / 100 ---
+[2026-11-30 03:11:12] [INFO] Rollout: Nominal=100.0%, Approach=100.0%, Pre-Grasp=100.0%
+[2026-11-30 03:13:34] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 03:13:34] [INFO] Update: ActorLoss=-0.0273, CriticLoss=0.0052, KLLoss=0.1694, ClipFrac=0.172, ApproxKL=0.0029, Epochs=5
+[2026-11-30 03:13:35] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:13:35] [INFO] 
+--- Iteration 59 / 100 ---
+[2026-11-30 03:16:37] [INFO] Rollout: Nominal=90.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-30 03:20:26] [INFO] Early stop after epoch 5/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 03:20:26] [INFO] Update: ActorLoss=-0.0274, CriticLoss=0.0433, KLLoss=0.1935, ClipFrac=0.200, ApproxKL=0.0033, Epochs=5
+[2026-11-30 03:20:27] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:20:27] [INFO] 
+--- Iteration 60 / 100 ---
+[2026-11-30 03:22:48] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-30 03:26:28] [INFO] Early stop after epoch 6/10: approx_kl 0.0058 > target_kl 0.005
+[2026-11-30 03:26:28] [INFO] Update: ActorLoss=-0.0292, CriticLoss=0.0485, KLLoss=0.1968, ClipFrac=0.213, ApproxKL=0.0034, Epochs=6
+[2026-11-30 03:26:28] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 03:34:15] [INFO] Evaluation (iter 60): Nominal=100.0% (t=47.3), TrainApp=76.7%, TrainPre=100.0%, HO App=86.7% (t=89.0, re=50.0%), HO Pre=100.0% (t=91.1, re=86.7%) (n=30/regime, score=96.00)
+[2026-11-30 03:34:15] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_60.pt
+[2026-11-30 03:34:16] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:34:16] [INFO] 
+--- Iteration 61 / 100 ---
+[2026-11-30 03:36:26] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=100.0%
+[2026-11-30 03:39:14] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 03:39:14] [INFO] Update: ActorLoss=-0.0231, CriticLoss=0.0333, KLLoss=0.1927, ClipFrac=0.156, ApproxKL=0.0027, Epochs=5
+[2026-11-30 03:39:15] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:39:15] [INFO] 
+--- Iteration 62 / 100 ---
+[2026-11-30 03:41:30] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=100.0%
+[2026-11-30 03:44:40] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 03:44:40] [INFO] Update: ActorLoss=-0.0252, CriticLoss=0.0340, KLLoss=0.1966, ClipFrac=0.174, ApproxKL=0.0029, Epochs=6
+[2026-11-30 03:44:41] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:44:41] [INFO] 
+--- Iteration 63 / 100 ---
+[2026-11-30 03:47:43] [INFO] Rollout: Nominal=90.0%, Approach=73.3%, Pre-Grasp=86.7%
+[2026-11-30 03:51:51] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 03:51:51] [INFO] Update: ActorLoss=-0.0236, CriticLoss=0.0549, KLLoss=0.2053, ClipFrac=0.187, ApproxKL=0.0032, Epochs=5
+[2026-11-30 03:51:52] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:51:52] [INFO] 
+--- Iteration 64 / 100 ---
+[2026-11-30 03:54:49] [INFO] Rollout: Nominal=95.0%, Approach=66.7%, Pre-Grasp=100.0%
+[2026-11-30 03:59:40] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 03:59:40] [INFO] Update: ActorLoss=-0.0271, CriticLoss=0.0649, KLLoss=0.2071, ClipFrac=0.210, ApproxKL=0.0035, Epochs=6
+[2026-11-30 03:59:41] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 03:59:41] [INFO] 
+--- Iteration 65 / 100 ---
+[2026-11-30 04:03:12] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=80.0%
+[2026-11-30 04:08:25] [INFO] Early stop after epoch 6/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 04:08:25] [INFO] Update: ActorLoss=-0.0285, CriticLoss=0.0761, KLLoss=0.2095, ClipFrac=0.223, ApproxKL=0.0035, Epochs=6
+[2026-11-30 04:08:26] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 04:08:26] [INFO] 
+--- Iteration 66 / 100 ---
+[2026-11-30 04:11:13] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=100.0%
+[2026-11-30 04:14:55] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 04:14:55] [INFO] Update: ActorLoss=-0.0279, CriticLoss=0.0300, KLLoss=0.2016, ClipFrac=0.190, ApproxKL=0.0031, Epochs=5
+[2026-11-30 04:14:55] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 04:14:55] [INFO] 
+--- Iteration 67 / 100 ---
+[2026-11-30 04:17:55] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=93.3%
+[2026-11-30 04:21:41] [INFO] Early stop after epoch 5/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-30 04:21:41] [INFO] Update: ActorLoss=-0.0257, CriticLoss=0.0276, KLLoss=0.2125, ClipFrac=0.187, ApproxKL=0.0029, Epochs=5
+[2026-11-30 04:21:43] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 04:21:43] [INFO] 
+--- Iteration 68 / 100 ---
+[2026-11-30 04:24:52] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=93.3%
+[2026-11-30 04:29:38] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 04:29:38] [INFO] Update: ActorLoss=-0.0294, CriticLoss=0.0321, KLLoss=0.2034, ClipFrac=0.210, ApproxKL=0.0033, Epochs=6
+[2026-11-30 04:29:39] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 04:29:39] [INFO] 
+--- Iteration 69 / 100 ---
+[2026-11-30 04:32:37] [INFO] Rollout: Nominal=90.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-30 04:37:08] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 04:37:08] [INFO] Update: ActorLoss=-0.0235, CriticLoss=0.0550, KLLoss=0.2267, ClipFrac=0.185, ApproxKL=0.0031, Epochs=5
+[2026-11-30 04:37:09] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 04:37:09] [INFO] 
+--- Iteration 70 / 100 ---
+[2026-11-30 05:37:47] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 07:33:45] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 07:33:45] [INFO] Update: ActorLoss=-0.0301, CriticLoss=0.0453, KLLoss=0.2137, ClipFrac=0.191, ApproxKL=0.0030, Epochs=5
+[2026-11-30 07:33:45] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 09:40:07] [INFO] Evaluation (iter 70): Nominal=100.0% (t=45.2), TrainApp=80.0%, TrainPre=100.0%, HO App=86.7% (t=88.2, re=50.0%), HO Pre=100.0% (t=95.9, re=83.3%) (n=30/regime, score=96.00)
+[2026-11-30 09:40:08] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 09:40:08] [INFO] 
+--- Iteration 71 / 100 ---
+[2026-11-30 10:41:06] [INFO] Rollout: Nominal=90.0%, Approach=73.3%, Pre-Grasp=86.7%
+[2026-11-30 11:37:23] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 11:37:23] [INFO] Update: ActorLoss=-0.0296, CriticLoss=0.0659, KLLoss=0.2200, ClipFrac=0.227, ApproxKL=0.0035, Epochs=6
+[2026-11-30 11:37:24] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 11:37:24] [INFO] 
+--- Iteration 72 / 100 ---
+[2026-11-30 11:39:21] [INFO] Rollout: Nominal=90.0%, Approach=93.3%, Pre-Grasp=93.3%
+[2026-11-30 11:41:41] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 11:41:41] [INFO] Update: ActorLoss=-0.0264, CriticLoss=0.0340, KLLoss=0.2162, ClipFrac=0.187, ApproxKL=0.0031, Epochs=5
+[2026-11-30 11:41:42] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 11:41:42] [INFO] 
+--- Iteration 73 / 100 ---
+[2026-11-30 11:43:40] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=100.0%
+[2026-11-30 11:47:01] [INFO] Early stop after epoch 6/10: approx_kl 0.0058 > target_kl 0.005
+[2026-11-30 11:47:01] [INFO] Update: ActorLoss=-0.0231, CriticLoss=0.0666, KLLoss=0.2199, ClipFrac=0.215, ApproxKL=0.0034, Epochs=6
+[2026-11-30 11:47:02] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 11:47:02] [INFO] 
+--- Iteration 74 / 100 ---
+[2026-11-30 11:49:29] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=86.7%
+[2026-11-30 11:52:55] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 11:52:55] [INFO] Update: ActorLoss=-0.0246, CriticLoss=0.0614, KLLoss=0.2225, ClipFrac=0.187, ApproxKL=0.0031, Epochs=5
+[2026-11-30 11:52:56] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 11:52:56] [INFO] 
+--- Iteration 75 / 100 ---
+[2026-11-30 11:55:20] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=93.3%
+[2026-11-30 11:59:26] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 11:59:26] [INFO] Update: ActorLoss=-0.0276, CriticLoss=0.0673, KLLoss=0.2262, ClipFrac=0.211, ApproxKL=0.0034, Epochs=6
+[2026-11-30 11:59:27] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 11:59:27] [INFO] 
+--- Iteration 76 / 100 ---
+[2026-11-30 12:01:36] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-30 12:05:20] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 12:05:20] [INFO] Update: ActorLoss=-0.0275, CriticLoss=0.0570, KLLoss=0.2247, ClipFrac=0.187, ApproxKL=0.0029, Epochs=5
+[2026-11-30 12:05:21] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:05:21] [INFO] 
+--- Iteration 77 / 100 ---
+[2026-11-30 12:09:05] [INFO] Rollout: Nominal=85.0%, Approach=80.0%, Pre-Grasp=86.7%
+[2026-11-30 12:14:08] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 12:14:08] [INFO] Update: ActorLoss=-0.0266, CriticLoss=0.0744, KLLoss=0.2252, ClipFrac=0.191, ApproxKL=0.0031, Epochs=5
+[2026-11-30 12:14:10] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:14:10] [INFO] 
+--- Iteration 78 / 100 ---
+[2026-11-30 12:17:32] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=80.0%
+[2026-11-30 12:21:19] [INFO] Early stop after epoch 5/10: approx_kl 0.0050 > target_kl 0.005
+[2026-11-30 12:21:19] [INFO] Update: ActorLoss=-0.0284, CriticLoss=0.0653, KLLoss=0.2391, ClipFrac=0.195, ApproxKL=0.0031, Epochs=5
+[2026-11-30 12:21:20] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:21:20] [INFO] 
+--- Iteration 79 / 100 ---
+[2026-11-30 12:24:06] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-30 12:27:54] [INFO] Early stop after epoch 5/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 12:27:54] [INFO] Update: ActorLoss=-0.0241, CriticLoss=0.0899, KLLoss=0.2396, ClipFrac=0.204, ApproxKL=0.0034, Epochs=5
+[2026-11-30 12:27:55] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:27:55] [INFO] 
+--- Iteration 80 / 100 ---
+[2026-11-30 12:30:19] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-30 12:33:30] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 12:33:30] [INFO] Update: ActorLoss=-0.0253, CriticLoss=0.0376, KLLoss=0.2310, ClipFrac=0.188, ApproxKL=0.0031, Epochs=5
+[2026-11-30 12:33:30] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 12:40:55] [INFO] Evaluation (iter 80): Nominal=96.7% (t=43.9), TrainApp=80.0%, TrainPre=100.0%, HO App=90.0% (t=89.5, re=48.1%), HO Pre=100.0% (t=91.2, re=83.3%) (n=30/regime, score=95.67)
+[2026-11-30 12:40:56] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:40:56] [INFO] 
+--- Iteration 81 / 100 ---
+[2026-11-30 12:43:29] [INFO] Rollout: Nominal=85.0%, Approach=86.7%, Pre-Grasp=100.0%
+[2026-11-30 12:46:47] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 12:46:47] [INFO] Update: ActorLoss=-0.0278, CriticLoss=0.0526, KLLoss=0.2424, ClipFrac=0.187, ApproxKL=0.0031, Epochs=5
+[2026-11-30 12:46:48] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:46:48] [INFO] 
+--- Iteration 82 / 100 ---
+[2026-11-30 12:49:09] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-30 12:52:27] [INFO] Early stop after epoch 5/10: approx_kl 0.0055 > target_kl 0.005
+[2026-11-30 12:52:27] [INFO] Update: ActorLoss=-0.0252, CriticLoss=0.0577, KLLoss=0.2387, ClipFrac=0.187, ApproxKL=0.0031, Epochs=5
+[2026-11-30 12:52:27] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:52:27] [INFO] 
+--- Iteration 83 / 100 ---
+[2026-11-30 12:54:47] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=100.0%
+[2026-11-30 12:57:58] [INFO] Early stop after epoch 5/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 12:57:58] [INFO] Update: ActorLoss=-0.0258, CriticLoss=0.0137, KLLoss=0.2345, ClipFrac=0.196, ApproxKL=0.0032, Epochs=5
+[2026-11-30 12:57:59] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 12:57:59] [INFO] 
+--- Iteration 84 / 100 ---
+[2026-11-30 13:00:19] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 13:03:19] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 13:03:19] [INFO] Update: ActorLoss=-0.0255, CriticLoss=0.0282, KLLoss=0.2448, ClipFrac=0.190, ApproxKL=0.0030, Epochs=5
+[2026-11-30 13:03:20] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:03:20] [INFO] 
+--- Iteration 85 / 100 ---
+[2026-11-30 13:05:42] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 13:08:48] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 13:08:48] [INFO] Update: ActorLoss=-0.0264, CriticLoss=0.0233, KLLoss=0.2500, ClipFrac=0.179, ApproxKL=0.0029, Epochs=5
+[2026-11-30 13:08:49] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:08:49] [INFO] 
+--- Iteration 86 / 100 ---
+[2026-11-30 13:11:24] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-30 13:15:02] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 13:15:02] [INFO] Update: ActorLoss=-0.0255, CriticLoss=0.0390, KLLoss=0.2441, ClipFrac=0.181, ApproxKL=0.0030, Epochs=5
+[2026-11-30 13:15:03] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:15:03] [INFO] 
+--- Iteration 87 / 100 ---
+[2026-11-30 13:17:24] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-30 13:20:22] [INFO] Early stop after epoch 5/10: approx_kl 0.0052 > target_kl 0.005
+[2026-11-30 13:20:22] [INFO] Update: ActorLoss=-0.0234, CriticLoss=0.0299, KLLoss=0.2491, ClipFrac=0.177, ApproxKL=0.0030, Epochs=5
+[2026-11-30 13:20:23] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:20:23] [INFO] 
+--- Iteration 88 / 100 ---
+[2026-11-30 13:22:49] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-30 13:26:02] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 13:26:02] [INFO] Update: ActorLoss=-0.0251, CriticLoss=0.0367, KLLoss=0.2622, ClipFrac=0.189, ApproxKL=0.0030, Epochs=5
+[2026-11-30 13:26:03] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:26:03] [INFO] 
+--- Iteration 89 / 100 ---
+[2026-11-30 13:28:16] [INFO] Rollout: Nominal=100.0%, Approach=93.3%, Pre-Grasp=100.0%
+[2026-11-30 13:31:19] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 13:31:19] [INFO] Update: ActorLoss=-0.0175, CriticLoss=0.0258, KLLoss=0.2452, ClipFrac=0.161, ApproxKL=0.0028, Epochs=5
+[2026-11-30 13:31:20] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:31:20] [INFO] 
+--- Iteration 90 / 100 ---
+[2026-11-30 13:34:35] [INFO] Rollout: Nominal=95.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 13:38:04] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 13:38:04] [INFO] Update: ActorLoss=-0.0217, CriticLoss=0.0390, KLLoss=0.2581, ClipFrac=0.186, ApproxKL=0.0031, Epochs=5
+[2026-11-30 13:38:04] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 13:46:10] [INFO] Evaluation (iter 90): Nominal=100.0% (t=44.2), TrainApp=80.0%, TrainPre=93.3%, HO App=90.0% (t=103.1, re=48.1%), HO Pre=100.0% (t=99.5, re=80.0%) (n=30/regime, score=97.00)
+[2026-11-30 13:46:10] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_90.pt
+[2026-11-30 13:46:11] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:46:11] [INFO] 
+--- Iteration 91 / 100 ---
+[2026-11-30 13:49:35] [INFO] Rollout: Nominal=85.0%, Approach=66.7%, Pre-Grasp=100.0%
+[2026-11-30 13:53:59] [INFO] Early stop after epoch 5/10: approx_kl 0.0054 > target_kl 0.005
+[2026-11-30 13:53:59] [INFO] Update: ActorLoss=-0.0248, CriticLoss=0.0428, KLLoss=0.2759, ClipFrac=0.217, ApproxKL=0.0034, Epochs=5
+[2026-11-30 13:54:00] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:54:00] [INFO] 
+--- Iteration 92 / 100 ---
+[2026-11-30 13:56:23] [INFO] Rollout: Nominal=95.0%, Approach=86.7%, Pre-Grasp=86.7%
+[2026-11-30 13:59:46] [INFO] Early stop after epoch 5/10: approx_kl 0.0057 > target_kl 0.005
+[2026-11-30 13:59:46] [INFO] Update: ActorLoss=-0.0218, CriticLoss=0.0500, KLLoss=0.2656, ClipFrac=0.194, ApproxKL=0.0033, Epochs=5
+[2026-11-30 13:59:47] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 13:59:47] [INFO] 
+--- Iteration 93 / 100 ---
+[2026-11-30 14:02:11] [INFO] Rollout: Nominal=100.0%, Approach=66.7%, Pre-Grasp=100.0%
+[2026-11-30 14:05:30] [INFO] Early stop after epoch 5/10: approx_kl 0.0057 > target_kl 0.005
+[2026-11-30 14:05:30] [INFO] Update: ActorLoss=-0.0264, CriticLoss=0.0452, KLLoss=0.2665, ClipFrac=0.206, ApproxKL=0.0034, Epochs=5
+[2026-11-30 14:05:31] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:05:31] [INFO] 
+--- Iteration 94 / 100 ---
+[2026-11-30 14:08:02] [INFO] Rollout: Nominal=100.0%, Approach=73.3%, Pre-Grasp=93.3%
+[2026-11-30 14:11:33] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 14:11:33] [INFO] Update: ActorLoss=-0.0232, CriticLoss=0.0564, KLLoss=0.2659, ClipFrac=0.174, ApproxKL=0.0030, Epochs=5
+[2026-11-30 14:11:34] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:11:34] [INFO] 
+--- Iteration 95 / 100 ---
+[2026-11-30 14:13:42] [INFO] Rollout: Nominal=100.0%, Approach=86.7%, Pre-Grasp=93.3%
+[2026-11-30 14:16:37] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 14:16:37] [INFO] Update: ActorLoss=-0.0206, CriticLoss=0.0402, KLLoss=0.2643, ClipFrac=0.163, ApproxKL=0.0029, Epochs=5
+[2026-11-30 14:16:38] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:16:38] [INFO] 
+--- Iteration 96 / 100 ---
+[2026-11-30 14:19:03] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=93.3%
+[2026-11-30 14:22:21] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 14:22:21] [INFO] Update: ActorLoss=-0.0232, CriticLoss=0.0705, KLLoss=0.2649, ClipFrac=0.190, ApproxKL=0.0032, Epochs=5
+[2026-11-30 14:22:22] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:22:22] [INFO] 
+--- Iteration 97 / 100 ---
+[2026-11-30 14:24:26] [INFO] Rollout: Nominal=95.0%, Approach=93.3%, Pre-Grasp=100.0%
+[2026-11-30 14:27:28] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 14:27:28] [INFO] Update: ActorLoss=-0.0251, CriticLoss=0.0281, KLLoss=0.2558, ClipFrac=0.192, ApproxKL=0.0032, Epochs=6
+[2026-11-30 14:27:29] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:27:29] [INFO] 
+--- Iteration 98 / 100 ---
+[2026-11-30 14:29:51] [INFO] Rollout: Nominal=95.0%, Approach=73.3%, Pre-Grasp=100.0%
+[2026-11-30 14:33:34] [INFO] Early stop after epoch 6/10: approx_kl 0.0056 > target_kl 0.005
+[2026-11-30 14:33:34] [INFO] Update: ActorLoss=-0.0242, CriticLoss=0.0682, KLLoss=0.2690, ClipFrac=0.207, ApproxKL=0.0034, Epochs=6
+[2026-11-30 14:33:35] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:33:35] [INFO] 
+--- Iteration 99 / 100 ---
+[2026-11-30 14:35:43] [INFO] Rollout: Nominal=100.0%, Approach=80.0%, Pre-Grasp=100.0%
+[2026-11-30 14:38:30] [INFO] Early stop after epoch 5/10: approx_kl 0.0053 > target_kl 0.005
+[2026-11-30 14:38:30] [INFO] Update: ActorLoss=-0.0279, CriticLoss=0.0290, KLLoss=0.2625, ClipFrac=0.187, ApproxKL=0.0030, Epochs=5
+[2026-11-30 14:38:31] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:38:31] [INFO] 
+--- Iteration 100 / 100 ---
+[2026-11-30 14:40:52] [INFO] Rollout: Nominal=85.0%, Approach=100.0%, Pre-Grasp=100.0%
+[2026-11-30 14:43:48] [INFO] Early stop after epoch 5/10: approx_kl 0.0051 > target_kl 0.005
+[2026-11-30 14:43:48] [INFO] Update: ActorLoss=-0.0235, CriticLoss=0.0398, KLLoss=0.2666, ClipFrac=0.178, ApproxKL=0.0029, Epochs=5
+[2026-11-30 14:43:48] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 14:51:03] [INFO] Evaluation (iter 100): Nominal=100.0% (t=44.5), TrainApp=76.7%, TrainPre=100.0%, HO App=86.7% (t=77.9, re=50.0%), HO Pre=96.7% (t=90.6, re=79.3%) (n=30/regime, score=95.00)
+[2026-11-30 14:51:04] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-30 14:51:04] [INFO] Loaded DPPO fine-tuned weights from /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_90.pt (iteration 90)
+[2026-11-30 14:51:04] [INFO] Running evaluation (200 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-30 15:39:03] [INFO] Final eval of dppo_best_iter_90.pt: Nominal=100.0% (t=44.8), TrainApp=84.5%, TrainPre=98.5%, HO App=84.0% (t=84.3, re=58.9%), HO Pre=99.0% (t=93.4, re=89.4%) (n=200/regime, score=94.90)
+[2026-11-30 15:39:03] [INFO] DPPO Training Complete!
+[2026-11-30 15:39:03] [INFO] Best Checkpoint: /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_best_iter_90.pt (Score: 97.00)

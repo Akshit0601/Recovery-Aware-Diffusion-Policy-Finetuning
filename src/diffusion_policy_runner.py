@@ -42,12 +42,6 @@ PHASE_PRE_GRASP: str = "pre-grasp"
 PHASE_GRASPED: str = "grasped"
 ALL_PHASES: List[str] = [PHASE_APPROACHING, PHASE_PRE_GRASP, PHASE_GRASPED]
 
-# Configure logging so logging.info calls are visible when this class/module is imported
-logging.basicConfig(
-    level=logging.INFO,
-    format="[%(levelname)s] %(message)s",
-    force=True,
-)
 logging.getLogger("robosuite_logs").propagate = False
 logger = logging.getLogger(__name__)
 
@@ -295,23 +289,61 @@ class DiffusionPolicyRunner:
         if not ckpt_path:
             raise ValueError("Missing 'checkpoint_path' under 'weights' in configuration.")
 
-        if not os.path.exists(ckpt_path):
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+        def _resolve_existing(p: Union[str, Path]) -> Optional[str]:
+            expanded = os.path.expanduser(str(p))
+            if os.path.exists(expanded):
+                return expanded
+            candidate = os.path.join(repo_root, expanded)
+            if os.path.exists(candidate):
+                return candidate
+            return None
+
+        resolved_ckpt = _resolve_existing(ckpt_path)
+        if resolved_ckpt is None:
             raise FileNotFoundError(f"Checkpoint file not found at: {ckpt_path}")
 
         verbose = self.system_cfg.get("verbose", False)
         print(f"\n{'='*70}")
         print("Loading Diffusion Policy Checkpoint:")
-        print(f"  {ckpt_path}")
+        print(f"  {resolved_ckpt}")
         print(f"{'='*70}")
 
         # PyTorch >= 2.6 defaults torch.load to weights_only=True, which rejects the
         # numpy objects robomimic pickles into checkpoints; load the dict ourselves.
-        ckpt_dict = torch.load(
-            os.path.expanduser(str(ckpt_path)), map_location="cpu", weights_only=False
-        )
-        policy, ckpt_dict = FileUtils.policy_from_checkpoint(
-            ckpt_dict=ckpt_dict, device=self.device, verbose=verbose
-        )
+        ckpt_dict = torch.load(resolved_ckpt, map_location="cpu", weights_only=False)
+        if isinstance(ckpt_dict, dict) and "policy_state_dict" in ckpt_dict:
+            base_candidate = self.weights_cfg.get("base_checkpoint") or ckpt_dict.get("base_checkpoint")
+            resolved_base = _resolve_existing(base_candidate) if base_candidate else None
+            if resolved_base is None:
+                default_base = (
+                    "robomimic/diffusion_policy_trained_models/test/20261024164824/models/"
+                    "model_epoch_150_low_dim_v15_success_1.0.pth"
+                )
+                resolved_base = _resolve_existing(default_base)
+            if resolved_base is None:
+                raise FileNotFoundError(
+                    f"Base robomimic checkpoint not found for DPPO weights '{resolved_ckpt}' "
+                    f"(stored base: {base_candidate}). Set weights.base_checkpoint in config."
+                )
+            base_ckpt_dict = torch.load(resolved_base, map_location="cpu", weights_only=False)
+            policy, base_ckpt_dict = FileUtils.policy_from_checkpoint(
+                ckpt_dict=base_ckpt_dict, device=self.device, verbose=verbose
+            )
+            dppo_state = ckpt_dict["policy_state_dict"]
+            # Robomimic evaluates via ema.averaged_model when EMA is present, so load
+            # fine-tuned weights into BOTH raw nets and EMA averaged_model.
+            policy.policy.nets["policy"]["noise_pred_net"].load_state_dict(dppo_state)
+            if getattr(policy.policy, "ema", None) is not None:
+                policy.policy.ema.averaged_model["policy"]["noise_pred_net"].load_state_dict(dppo_state)
+            policy.policy.set_eval()
+            ckpt_dict = base_ckpt_dict
+            print(f"  Loaded DPPO fine-tuned noise_pred_net onto base: {resolved_base}")
+        else:
+            policy, ckpt_dict = FileUtils.policy_from_checkpoint(
+                ckpt_dict=ckpt_dict, device=self.device, verbose=verbose
+            )
         self.policy = policy
         self.ckpt_dict = ckpt_dict
         return policy, ckpt_dict
@@ -796,7 +828,7 @@ class DiffusionPolicyRunner:
 
                 # Step environment
                 next_obs, r, done, info = self.step_env(act, env=active_env)
-                logging.info(f"the obs looks  like {next_obs}")
+                logger.debug("step=%d obs_keys=%s", step_i, list(next_obs.keys()) if isinstance(next_obs, dict) else type(next_obs))
                 total_reward += float(r)
                 success = self.check_success(
                     obs=next_obs, reward=r, done=done, info=info, env=active_env
@@ -811,7 +843,7 @@ class DiffusionPolicyRunner:
                     info=info,
                     step_i=step_i,
                 )
-                logging.info(f"the current phase for the arm is {new_phase}")
+                logger.debug("step=%d phase=%s", step_i, new_phase)
                 if new_phase != current_phase:
                     self.on_phase_transition(
                         prev_phase=current_phase,

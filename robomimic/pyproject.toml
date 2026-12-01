@@ -19,7 +19,7 @@ dependencies = [
     "imageio",
     "imageio-ffmpeg",
     "matplotlib",
-    "egl_probe>=1.0.1",
+    "egl_probe>=1.0.1; sys_platform == 'linux'",
     "torch",
     "torchvision",
     "huggingface_hub==0.23.4",

@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 import yaml
@@ -48,7 +49,7 @@ def parse_args() -> argparse.Namespace:
                         help="Resume training from a dppo_last.pt (restores optimizers, RNG, best-so-far)")
     parser.add_argument("--iterations", type=int, default=None, help="Override total training iterations")
     parser.add_argument("--episodes-per-iter", type=int, default=None, help="Override rollouts per iteration")
-    parser.add_argument("--device", type=str, default=None, help="Device ('cuda', 'cuda:1' or 'cpu')")
+    parser.add_argument("--device", type=str, default=None, help="Device ('cuda', 'cuda:1', 'mps', or 'cpu')")
     parser.add_argument("--eval-only", action="store_true", help="Run evaluation only")
     parser.add_argument(
         "--eval-episodes", type=int, default=None,
@@ -126,12 +127,36 @@ def main() -> None:
             trainer.load_finetuned_weights(dppo_weights_path)
         logger.info("Executing evaluation benchmark...")
         eval_results = trainer.evaluate(n_per_regime=args.eval_episodes)
+        selection_score = trainer._selection_score(eval_results)
+        trainer._log_eval("Eval-only benchmark", eval_results)
+
+        out_payload = {
+            "config": str(config_path),
+            "checkpoint": dppo_weights_path or ckpt_path,
+            "base_checkpoint": ckpt_path,
+            "device": str(device),
+            "eval_seed": cfg.get("rl", {}).get("eval_seed", 1234),
+            "selection_score": selection_score,
+            "metrics": eval_results,
+        }
+        eval_json_path = save_dir / "eval_results.json"
+        with open(eval_json_path, "w") as f:
+            json.dump(out_payload, f, indent=2)
+        logger.info(f"Saved evaluation results to {eval_json_path}")
+
         print("\n" + "=" * 60)
         print("               DPPO EVALUATION BENCHMARK")
         print("=" * 60)
         for k, v in eval_results.items():
-            unit = "" if k == "eval_episodes_per_regime" else "%"
-            print(f"  {k:32s}: {v:6.2f}{unit}")
+            if v is None:
+                print(f"  {k:36s}:    N/A")
+            elif k.endswith("_mean_grasp_step"):
+                print(f"  {k:36s}: {v:6.2f} steps")
+            elif k == "eval_episodes_per_regime":
+                print(f"  {k:36s}: {int(v):6d}")
+            else:
+                print(f"  {k:36s}: {v:6.2f}%")
+        print(f"  {'selection_score':36s}: {selection_score:6.2f}")
         print("=" * 60 + "\n")
         return
 

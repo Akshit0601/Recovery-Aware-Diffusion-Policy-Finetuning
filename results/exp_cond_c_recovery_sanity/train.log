@@ -1,0 +1,49 @@
+[2026-11-29 15:40:32] [INFO] Logging to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/train.log
+[2026-11-29 15:40:32] [INFO] Initializing DPPO Trainer on device: mps
+[2026-11-29 15:40:32] [INFO] Seeded RNGs with experiment.seed=42
+[2026-11-29 15:40:36] [INFO] Created 16 rollout environment(s)
+[2026-11-29 15:40:36] [INFO] Using EMA weights of the pretrained checkpoint as θ_0
+[2026-11-29 15:40:37] [INFO] Fine-tuned denoising steps K_ft (tail): [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[2026-11-29 15:40:37] [INFO] Disturbance spec train_approach: PhaseDisturbanceSpec(x_range=(-0.04, 0.04), y_range=(-0.04, 0.04), yaw_range_deg=(-45.0, 45.0), delay_steps=20)
+[2026-11-29 15:40:37] [INFO] Disturbance spec train_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.03, 0.03), y_range=(-0.02, 0.02), yaw_range_deg=(-20.0, 20.0), delay_steps=0)
+[2026-11-29 15:40:37] [INFO] Disturbance spec ho_approach: PhaseDisturbanceSpec(x_range=(-0.06, 0.06), y_range=(-0.06, 0.06), yaw_range_deg=(-90.0, 90.0), delay_steps=20)
+[2026-11-29 15:40:37] [INFO] Disturbance spec ho_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.05, 0.05), y_range=(-0.03, 0.03), yaw_range_deg=(-35.0, 35.0), delay_steps=5)
+[2026-11-29 15:40:37] [INFO] Frozen θ_time (diffusion_step_encoder).
+[2026-11-29 15:40:37] [INFO] Parameter partition: θ_cond has 24 tensors, θ_rest has 120 tensors.
+[2026-11-29 15:40:37] [INFO] Starting DPPO Training for 3 iterations, 8 episodes/iter.
+[2026-11-29 15:40:37] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 15:42:28] [INFO] Logging to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/train.log
+[2026-11-29 15:42:28] [INFO] Initializing DPPO Trainer on device: mps
+[2026-11-29 15:42:28] [INFO] Seeded RNGs with experiment.seed=42
+[2026-11-29 15:42:40] [INFO] Created 16 rollout environment(s)
+[2026-11-29 15:42:40] [INFO] Using EMA weights of the pretrained checkpoint as θ_0
+[2026-11-29 15:42:41] [INFO] Fine-tuned denoising steps K_ft (tail): [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[2026-11-29 15:42:41] [INFO] Disturbance spec train_approach: PhaseDisturbanceSpec(x_range=(-0.04, 0.04), y_range=(-0.04, 0.04), yaw_range_deg=(-45.0, 45.0), delay_steps=20)
+[2026-11-29 15:42:41] [INFO] Disturbance spec train_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.03, 0.03), y_range=(-0.02, 0.02), yaw_range_deg=(-20.0, 20.0), delay_steps=0)
+[2026-11-29 15:42:41] [INFO] Disturbance spec ho_approach: PhaseDisturbanceSpec(x_range=(-0.06, 0.06), y_range=(-0.06, 0.06), yaw_range_deg=(-90.0, 90.0), delay_steps=20)
+[2026-11-29 15:42:41] [INFO] Disturbance spec ho_pre_grasp: PhaseDisturbanceSpec(x_range=(-0.05, 0.05), y_range=(-0.03, 0.03), yaw_range_deg=(-35.0, 35.0), delay_steps=5)
+[2026-11-29 15:42:41] [INFO] Frozen θ_time (diffusion_step_encoder).
+[2026-11-29 15:42:41] [INFO] Parameter partition: θ_cond has 24 tensors, θ_rest has 120 tensors.
+[2026-11-29 15:42:41] [INFO] Starting DPPO Training for 3 iterations, 8 episodes/iter.
+[2026-11-29 15:42:41] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 15:55:31] [INFO] Baseline (pretrained, iter 0): Nominal=100.0% (t=44.8), TrainApp=73.3%, TrainPre=100.0%, HO App=80.0% (t=68.6, re=37.5%), HO Pre=80.0% (t=91.3, re=83.3%) (n=30/regime, score=88.00)
+[2026-11-29 15:55:31] [INFO] 
+--- Iteration 1 / 3 ---
+[2026-11-29 15:57:05] [INFO] Rollout: Nominal=33.3%, Approach=50.0%, Pre-Grasp=100.0%
+[2026-11-29 15:57:06] [INFO] Critic warmup iter 1/3: CriticLoss=0.0975 (actor update skipped)
+[2026-11-29 15:57:07] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 15:57:07] [INFO] 
+--- Iteration 2 / 3 ---
+[2026-11-29 15:58:24] [INFO] Rollout: Nominal=66.7%, Approach=100.0%, Pre-Grasp=66.7%
+[2026-11-29 15:58:25] [INFO] Critic warmup iter 2/3: CriticLoss=0.0702 (actor update skipped)
+[2026-11-29 15:58:25] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 15:58:25] [INFO] 
+--- Iteration 3 / 3 ---
+[2026-11-29 15:59:41] [INFO] Rollout: Nominal=100.0%, Approach=50.0%, Pre-Grasp=100.0%
+[2026-11-29 15:59:41] [INFO] Critic warmup iter 3/3: CriticLoss=0.0479 (actor update skipped)
+[2026-11-29 15:59:41] [INFO] Running evaluation (30 rollouts per regime, 5 regimes, eval_seed=1234)...
+[2026-11-29 16:11:25] [INFO] Evaluation (iter 3): Nominal=100.0% (t=44.8), TrainApp=73.3%, TrainPre=100.0%, HO App=80.0% (t=68.6, re=37.5%), HO Pre=80.0% (t=91.3, re=83.3%) (n=30/regime, score=88.00)
+[2026-11-29 16:11:26] [INFO] Saved DPPO checkpoint to /Users/kumaran/Desktop/Recovery-Aware-Diffusion-Policy-Finetuning/results/exp_cond_c_recovery/dppo_last.pt
+[2026-11-29 16:11:26] [WARNING] No fine-tuned checkpoint beat the pretrained baseline score.
+[2026-11-29 16:11:26] [INFO] DPPO Training Complete!
+[2026-11-29 16:11:26] [INFO] Best Checkpoint:  (Score: 88.00)

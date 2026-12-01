@@ -44,6 +44,8 @@ def _seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+    if hasattr(torch, "mps") and torch.backends.mps.is_available():
+        torch.mps.manual_seed(seed)
 
 
 def _get_rng_state() -> Dict[str, Any]:
@@ -107,6 +109,7 @@ class DPPOTrainer:
         self.batch_size = int(rl_cfg.get("batch_size", 128))
         tk = rl_cfg.get("target_kl", None)
         self.target_kl = float(tk) if tk is not None else None
+        self.critic_warmup_iters = max(0, int(rl_cfg.get("critic_warmup_iters", 0)))
 
         self.buffer = DPPORolloutBuffer(
             gamma=self.gamma,
@@ -133,6 +136,18 @@ class DPPOTrainer:
         )
         self.algo = self.policy.policy
         self.algo.set_eval()
+        act_stats = getattr(self.policy, "action_normalization_stats", None)
+        if act_stats is not None:
+            action_cfg = getattr(self.algo.global_config.train, "action_config", {})
+            for key, stats in act_stats.items():
+                scale = np.asarray(stats.get("scale", 1.0), dtype=float)
+                offset = np.asarray(stats.get("offset", 0.0), dtype=float)
+                fmt = action_cfg.get(key, {}).get("format", None) if isinstance(action_cfg, dict) else None
+                if fmt == "rot_6d" or not (np.allclose(scale, 1.0) and np.allclose(offset, 0.0)):
+                    raise NotImplementedError(
+                        f"DPPOTrainer assumes identity action normalization, but checkpoint key '{key}' "
+                        f"has scale={scale.tolist()}, offset={offset.tolist()}, format={fmt}."
+                    )
 
         # Build N independent training environments. Rollouts batch the denoising
         # chain across envs (one UNet call per denoising step for all envs), which
@@ -237,10 +252,10 @@ class DPPOTrainer:
         - θ_rest: Trainable with standard learning rate.
         """
         rl_cfg = self.config.get("rl", {})
-        self.actor_lr = float(rl_cfg.get("actor_lr", 1e-4))
-        self.actor_lr_min = float(rl_cfg.get("actor_lr_min", 1e-5))
+        self.actor_lr = float(rl_cfg.get("actor_lr", 3e-6))
+        self.actor_lr_min = min(float(rl_cfg.get("actor_lr_min", 1e-6)), self.actor_lr)
         self.critic_lr = float(rl_cfg.get("critic_lr", 3e-4))
-        self.n1_decay_iters = int(rl_cfg.get("n1_decay_iters", 100))
+        self.n1_decay_iters = max(0, int(rl_cfg.get("n1_decay_iters", 100)))
 
         # 1. Freeze θ_time
         if hasattr(self.noise_pred_net, "diffusion_step_encoder"):
@@ -276,12 +291,14 @@ class DPPOTrainer:
 
     def _decay_actor_lr(self, iteration: int) -> None:
         """Decay conditioning learning rate from η_0 to η_min over first N_1 iterations."""
-        if iteration <= self.n1_decay_iters:
-            frac = float(iteration) / float(self.n1_decay_iters)
-            decayed_lr = self.actor_lr - frac * (self.actor_lr - self.actor_lr_min)
-            for group in self.actor_optimizer.param_groups:
-                if group.get("name") == "cond":
-                    group["lr"] = decayed_lr
+        if self.n1_decay_iters <= 0:
+            return
+        step = max(0, min(iteration, self.n1_decay_iters))
+        frac = float(step) / float(self.n1_decay_iters)
+        decayed_lr = self.actor_lr - frac * (self.actor_lr - self.actor_lr_min)
+        for group in self.actor_optimizer.param_groups:
+            if group.get("name") == "cond":
+                group["lr"] = decayed_lr
 
     def _get_current_stacked_obs(self, env: Optional[Any] = None) -> Dict[str, Any]:
         """
@@ -473,23 +490,48 @@ class DPPOTrainer:
             eps = [f for f in finished if f["phase_type"] == phase]
             return (sum(f["success"] for f in eps) / len(eps) * 100.0) if eps else 0.0
 
+        def timing(phase: str) -> Tuple[Optional[float], float]:
+            times = [
+                f["grasp_step"]
+                for f in finished
+                if f["phase_type"] == phase and f["success"] and f["grasp_step"] is not None
+            ]
+            if not times:
+                return None, 0.0
+            mean_step = float(np.mean(times))
+            regrasp_pct = sum(1 for t in times if t > 60) / len(times) * 100.0
+            return mean_step, regrasp_pct
+
+        nom_step, nom_re = timing("nominal")
+        app_step, app_re = timing(PHASE_APPROACHING)
+        pre_step, pre_re = timing(PHASE_PRE_GRASP)
+
         finished.sort(key=lambda f: f["plan_idx"])
         return {
             "nominal_success_rate": rate("nominal"),
             "approach_success_rate": rate(PHASE_APPROACHING),
             "pre_grasp_success_rate": rate(PHASE_PRE_GRASP),
+            "nominal_mean_grasp_step": nom_step,
+            "nominal_regrasp_rate": nom_re,
+            "approach_mean_grasp_step": app_step,
+            "approach_regrasp_rate": app_re,
+            "pre_grasp_mean_grasp_step": pre_step,
+            "pre_grasp_regrasp_rate": pre_re,
             "total_episodes": len(episode_plan),
             "grasp_times": [f["grasp_step"] for f in finished if f["success"]],
         }
 
-    def update_policy_and_critic(self) -> Dict[str, float]:
+    def update_policy_and_critic(self, update_actor: bool = True) -> Dict[str, float]:
         """
         Execute E epochs of minibatch updates using Equation (7):
         L(θ, ϕ) = L_actor(θ) + c_v L_critic(ϕ) + β L_KL(θ)
+
+        Args:
+            update_actor: If False (during critic warmup), only V_ϕ is updated.
         """
         flat_denoising, flat_env, buffer_stats = self.buffer.compute_gae_and_flatten()
 
-        if len(flat_denoising) == 0:
+        if len(flat_env) == 0:
             return {}
 
         # 1. Update Critic on environment transitions (s_t, R̂_t)
@@ -509,6 +551,16 @@ class DPPOTrainer:
                 torch.nn.utils.clip_grad_norm_(self.critic.parameters(), 1.0)
                 self.critic_optimizer.step()
                 critic_losses.append(c_loss.item())
+
+        if not update_actor or len(flat_denoising) == 0:
+            return {
+                "actor_loss": 0.0,
+                "kl_loss": 0.0,
+                "critic_loss": float(np.mean(critic_losses)) if critic_losses else 0.0,
+                "clip_fraction": 0.0,
+                "approx_kl": 0.0,
+                "epochs_run": 0.0,
+            }
 
         # 2. Update Actor on denoising transitions (s_t, a^k, k, a^{k-1}, μ_old, σ_k, A_t)
         b_conds = torch.stack([x["obs_cond"] for x in flat_denoising]).to(self.device)
@@ -641,11 +693,21 @@ class DPPOTrainer:
             "eval_train_pre_grasp_success": train_stats["pre_grasp_success_rate"],
             "eval_ho_approach_success": ho_stats["approach_success_rate"],
             "eval_ho_pre_grasp_success": ho_stats["pre_grasp_success_rate"],
+            "eval_nominal_mean_grasp_step": train_stats["nominal_mean_grasp_step"],
+            "eval_nominal_regrasp_rate": train_stats["nominal_regrasp_rate"],
+            "eval_train_approach_mean_grasp_step": train_stats["approach_mean_grasp_step"],
+            "eval_train_approach_regrasp_rate": train_stats["approach_regrasp_rate"],
+            "eval_train_pre_grasp_mean_grasp_step": train_stats["pre_grasp_mean_grasp_step"],
+            "eval_train_pre_grasp_regrasp_rate": train_stats["pre_grasp_regrasp_rate"],
+            "eval_ho_approach_mean_grasp_step": ho_stats["approach_mean_grasp_step"],
+            "eval_ho_approach_regrasp_rate": ho_stats["approach_regrasp_rate"],
+            "eval_ho_pre_grasp_mean_grasp_step": ho_stats["pre_grasp_mean_grasp_step"],
+            "eval_ho_pre_grasp_regrasp_rate": ho_stats["pre_grasp_regrasp_rate"],
             "eval_episodes_per_regime": float(n),
         }
 
     @staticmethod
-    def _selection_score(m: Dict[str, float]) -> float:
+    def _selection_score(m: Dict[str, Any]) -> float:
         """Pareto score prioritizing both nominal and held-out disturbed recovery."""
         return (
             0.4 * m["eval_nominal_success"]
@@ -653,13 +715,18 @@ class DPPOTrainer:
             + 0.3 * m["eval_ho_pre_grasp_success"]
         )
 
-    def _log_eval(self, tag: str, m: Dict[str, float]) -> None:
+    def _log_eval(self, tag: str, m: Dict[str, Any]) -> None:
+        def _fmt_step(val: Optional[float]) -> str:
+            return f"{val:.1f}" if val is not None else "N/A"
+
         logger.info(
-            f"{tag}: Nominal={m['eval_nominal_success']:.1f}%, "
+            f"{tag}: Nominal={m['eval_nominal_success']:.1f}% (t={_fmt_step(m.get('eval_nominal_mean_grasp_step'))}), "
             f"TrainApp={m['eval_train_approach_success']:.1f}%, "
             f"TrainPre={m['eval_train_pre_grasp_success']:.1f}%, "
-            f"HO App={m['eval_ho_approach_success']:.1f}%, "
-            f"HO Pre={m['eval_ho_pre_grasp_success']:.1f}% "
+            f"HO App={m['eval_ho_approach_success']:.1f}% (t={_fmt_step(m.get('eval_ho_approach_mean_grasp_step'))}, "
+            f"re={m.get('eval_ho_approach_regrasp_rate', 0.0):.1f}%), "
+            f"HO Pre={m['eval_ho_pre_grasp_success']:.1f}% (t={_fmt_step(m.get('eval_ho_pre_grasp_mean_grasp_step'))}, "
+            f"re={m.get('eval_ho_pre_grasp_regrasp_rate', 0.0):.1f}%) "
             f"(n={int(m['eval_episodes_per_regime'])}/regime, score={self._selection_score(m):.2f})"
         )
 
@@ -747,8 +814,8 @@ class DPPOTrainer:
             best_score = float(state.get("best_score", -1.0))
             best_ckpt = state.get("best_ckpt", "")
             baseline_metrics = state.get("baseline_metrics", {})
-            # LR schedule is a pure function of the iteration
-            self._decay_actor_lr(state["iteration"])
+            # LR schedule is a pure function of post-warmup actor iterations
+            self._decay_actor_lr(max(0, state["iteration"] - self.critic_warmup_iters))
             logger.info(f"Resuming at iteration {start_iteration} (best_score={best_score:.2f}, best={best_ckpt or 'none'})")
         elif rl_cfg.get("eval_at_start", True):
             # Baseline: pretrained policy on the exact same eval scenarios. A fine-tuned
@@ -770,19 +837,27 @@ class DPPOTrainer:
                 f"Pre-Grasp={rollout_stats['pre_grasp_success_rate']:.1f}%"
             )
 
-            # 2. Update policy and critic
-            update_metrics = self.update_policy_and_critic()
-            logger.info(
-                f"Update: ActorLoss={update_metrics.get('actor_loss', 0.0):.4f}, "
-                f"CriticLoss={update_metrics.get('critic_loss', 0.0):.4f}, "
-                f"KLLoss={update_metrics.get('kl_loss', 0.0):.4f}, "
-                f"ClipFrac={update_metrics.get('clip_fraction', 0.0):.3f}, "
-                f"ApproxKL={update_metrics.get('approx_kl', 0.0):.4f}, "
-                f"Epochs={int(update_metrics.get('epochs_run', 0))}"
-            )
+            # 2. Update policy and critic (skip actor during critic warmup)
+            is_warmup = iteration <= self.critic_warmup_iters
+            update_metrics = self.update_policy_and_critic(update_actor=not is_warmup)
+            if is_warmup:
+                logger.info(
+                    f"Critic warmup iter {iteration}/{self.critic_warmup_iters}: "
+                    f"CriticLoss={update_metrics.get('critic_loss', 0.0):.4f} (actor update skipped)"
+                )
+            else:
+                logger.info(
+                    f"Update: ActorLoss={update_metrics.get('actor_loss', 0.0):.4f}, "
+                    f"CriticLoss={update_metrics.get('critic_loss', 0.0):.4f}, "
+                    f"KLLoss={update_metrics.get('kl_loss', 0.0):.4f}, "
+                    f"ClipFrac={update_metrics.get('clip_fraction', 0.0):.3f}, "
+                    f"ApproxKL={update_metrics.get('approx_kl', 0.0):.4f}, "
+                    f"Epochs={int(update_metrics.get('epochs_run', 0))}"
+                )
 
             # 3. Parameter schedule step
-            self._decay_actor_lr(iteration)
+            if not is_warmup:
+                self._decay_actor_lr(iteration - self.critic_warmup_iters)
 
             # 4. Periodic evaluation
             iter_summary = {**rollout_stats, **update_metrics, "iteration": iteration}
@@ -823,6 +898,8 @@ class DPPOTrainer:
             self.load_finetuned_weights(best_ckpt)
             final_metrics = self.evaluate(n_per_regime=final_eval_n)
             self._log_eval(f"Final eval of {Path(best_ckpt).name}", final_metrics)
+            with open(metrics_path, "a") as f:
+                f.write(json.dumps({"iteration": "final", "best_checkpoint": best_ckpt, **final_metrics}) + "\n")
         elif not best_ckpt:
             logger.warning("No fine-tuned checkpoint beat the pretrained baseline score.")
 

@@ -33,6 +33,7 @@ class DisturbanceConfig:
     nominal_fraction: float = 0.4
     disturbed_fraction: float = 0.6
     phase_ratio: Tuple[float, float] = (0.5, 0.5)  # papp : ppre
+    disjoint_from_train: bool = True
     train_approach: PhaseDisturbanceSpec = field(
         default_factory=lambda: PhaseDisturbanceSpec((-0.04, 0.04), (-0.04, 0.04), (-45.0, 45.0), 20)
     )
@@ -86,8 +87,13 @@ class DisturbanceConfig:
                 f"({cfg.disturbed_fraction}) must sum to 1"
             )
 
+        if "disjoint_from_train" in dist_cfg:
+            cfg.disjoint_from_train = bool(dist_cfg["disjoint_from_train"])
+
         valid_keys = {"x_range", "y_range", "yaw_range_deg", "delay_steps"}
         for split, phases in dist_cfg.items():
+            if split == "disjoint_from_train":
+                continue
             if split not in ("train", "held_out"):
                 raise ValueError(f"Unknown disturbances split '{split}' (expected train/held_out)")
             for phase, overrides in (phases or {}).items():
@@ -149,6 +155,15 @@ class DisturbanceManager:
         n_pre_grasp = n_disturbed - n_approach
         return self.plan_episodes(n_nominal, n_approach, n_pre_grasp, mode=mode)
 
+    @staticmethod
+    def _in_box(dx: float, dy: float, dyaw: float, box: PhaseDisturbanceSpec) -> bool:
+        """Return True iff (dx, dy, dyaw) lies inside the closed 3D disturbance box."""
+        return (
+            box.x_range[0] <= dx <= box.x_range[1]
+            and box.y_range[0] <= dy <= box.y_range[1]
+            and box.yaw_range_deg[0] <= dyaw <= box.yaw_range_deg[1]
+        )
+
     def plan_episodes(
         self,
         n_nominal: int,
@@ -165,17 +180,43 @@ class DisturbanceManager:
 
         episode_plan: List[Optional[Dict[str, Any]]] = [None] * n_nominal
 
-        for phase, n, spec in (
-            (PHASE_APPROACHING, n_approach, self.cfg.train_approach if mode == "train" else self.cfg.ho_approach),
-            (PHASE_PRE_GRASP, n_pre_grasp, self.cfg.train_pre_grasp if mode == "train" else self.cfg.ho_pre_grasp),
-        ):
+        specs = (
+            (
+                PHASE_APPROACHING,
+                n_approach,
+                self.cfg.train_approach if mode == "train" else self.cfg.ho_approach,
+                self.cfg.train_approach,
+            ),
+            (
+                PHASE_PRE_GRASP,
+                n_pre_grasp,
+                self.cfg.train_pre_grasp if mode == "train" else self.cfg.ho_pre_grasp,
+                self.cfg.train_pre_grasp,
+            ),
+        )
+        for phase, n, spec, train_spec in specs:
             for _ in range(n):
+                for _attempt in range(1000):
+                    dx = float(np.random.uniform(*spec.x_range))
+                    dy = float(np.random.uniform(*spec.y_range))
+                    dyaw = float(np.random.uniform(*spec.yaw_range_deg))
+                    if (
+                        mode == "train"
+                        or not self.cfg.disjoint_from_train
+                        or not self._in_box(dx, dy, dyaw, train_spec)
+                    ):
+                        break
+                else:
+                    raise ValueError(
+                        f"Could not sample disjoint held_out disturbance for '{phase}': "
+                        f"held_out spec {spec} appears contained inside train spec {train_spec}."
+                    )
                 episode_plan.append({
                     "phase": phase,
-                    "delta_x": float(np.random.uniform(*spec.x_range)),
-                    "delta_y": float(np.random.uniform(*spec.y_range)),
+                    "delta_x": dx,
+                    "delta_y": dy,
                     "delta_z": 0.0,
-                    "delta_yaw_deg": float(np.random.uniform(*spec.yaw_range_deg)),
+                    "delta_yaw_deg": dyaw,
                     "delay_steps": spec.delay_steps,
                     "mode": mode,
                 })
@@ -304,13 +345,21 @@ class DisturbanceManager:
 
         self.has_perturbed = True
 
-        # Refresh FrameStackWrapper history with new object pose
+        # Refresh FrameStackWrapper history with new object pose without
+        # calling env.update_obs(..., reset=False), which would double-increment
+        # FrameStackWrapper.timestep for the current step.
         if hasattr(env, "obs_history") and env.obs_history is not None:
             raw_obs = robosuite_env._get_observations(force_update=True)
-            single_obs = env.env.get_observation(di=raw_obs) if hasattr(env, "env") else raw_obs
-            env.update_obs(single_obs, action=action, reset=False)
+            env_robosuite = env
+            while hasattr(env_robosuite, "env") and type(env_robosuite).__name__ != "EnvRobosuite":
+                env_robosuite = env_robosuite.env
+            single_obs = (
+                env_robosuite.get_observation(di=raw_obs)
+                if hasattr(env_robosuite, "get_observation")
+                else raw_obs
+            )
             for k in single_obs:
-                if k in env.obs_history:
+                if k in env.obs_history and k not in ("timesteps", "actions"):
                     env.obs_history[k][-1] = single_obs[k][None]
 
         record = {

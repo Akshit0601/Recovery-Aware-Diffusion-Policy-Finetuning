@@ -231,7 +231,7 @@ class Algo(object):
         """
 
         # ensure obs_normalization_stats are torch Tensors on proper device
-        obs_normalization_stats = TensorUtils.to_float(TensorUtils.to_device(TensorUtils.to_tensor(obs_normalization_stats), self.device))
+        obs_normalization_stats = TensorUtils.to_device(TensorUtils.to_float(TensorUtils.to_tensor(obs_normalization_stats)), self.device)
 
         # we will search the nested batch dictionary for the following special batch dict keys
         # and apply the processing function to their values (which correspond to observations)
@@ -534,11 +534,11 @@ class RolloutPolicy(object):
         ob = TensorUtils.to_tensor(ob)
         if not batched_ob:
             ob = TensorUtils.to_batch(ob)
-        ob = TensorUtils.to_device(ob, self.policy.device)
         ob = TensorUtils.to_float(ob)
+        ob = TensorUtils.to_device(ob, self.policy.device)
         if self.obs_normalization_stats is not None:
             # ensure obs_normalization_stats are torch Tensors on proper device
-            obs_normalization_stats = TensorUtils.to_float(TensorUtils.to_device(TensorUtils.to_tensor(self.obs_normalization_stats), self.policy.device))
+            obs_normalization_stats = TensorUtils.to_device(TensorUtils.to_float(TensorUtils.to_tensor(self.obs_normalization_stats)), self.policy.device)
             # limit normalization to obs keys being used, in case environment includes extra keys
             ob = { k : ob[k] for k in self.policy.global_config.all_obs_keys }
             ob = ObsUtils.normalize_dict(ob, normalization_stats=obs_normalization_stats)

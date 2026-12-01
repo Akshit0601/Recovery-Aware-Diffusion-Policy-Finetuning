@@ -1,0 +1,399 @@
+% ==============================================================================
+% ECE 285: Deep Generative Models — 3-Minute Progress Presentation
+% Recovery-Aware RL Fine-Tuning of Diffusion Policies under Manipulation Disturbances
+%
+% Clean academic Beamer layout (16:9). Uses only standard TeX Live / Overleaf packages.
+% ==============================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+% ------------------------------------------------------------------------------
+% Minimal Academic Palette (UCSD Navy, Blue, Gold + Muted Neutrals)
+% ------------------------------------------------------------------------------
+\definecolor{navy}{HTML}{182B49}
+\definecolor{blueaccent}{HTML}{00629B}
+\definecolor{gold}{HTML}{C69214}
+\definecolor{orangeaccent}{HTML}{D55E00}
+\definecolor{greenaccent}{HTML}{008562}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{rowtint}{HTML}{F5F7FA}
+\definecolor{warmtint}{HTML}{FFF4E8}
+\definecolor{rulegray}{HTML}{CBD5E1}
+
+% ------------------------------------------------------------------------------
+% Clean, Uncluttered Beamer Theme (Whitespace-First, Zero Card Clutter)
+% ------------------------------------------------------------------------------
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.75cm,text margin right=0.75cm}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{itemize item}{fg=blueaccent}
+\setbeamercolor{itemize subitem}{fg=muted}
+
+\setbeamertemplate{itemize item}{\scriptsize$\bullet$}
+\setbeamertemplate{itemize subitem}{\scriptsize--}
+
+% Clean single-line frametitle with subtle thin rule (never wraps or collides)
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.28cm}%
+  \begin{beamercolorbox}[wd=\textwidth,ht=0.55cm,dp=0.12cm]{frametitle}%
+    \usebeamerfont{frametitle}\bfseries\Large\insertframetitle%
+  \end{beamercolorbox}%
+  \vspace*{-0.06cm}%
+  {\color{gold}\hrule height 1.2pt}%
+  \vspace*{0.12cm}%
+}
+
+% Quiet single-line footer with generous separation
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.78\paperwidth,ht=2.2ex,dp=1.2ex,leftskip=0.75cm]{}%
+      \scriptsize\color{muted}Recovery-Aware DPPO Fine-Tuning \;\textbar\; Shishodia \& Karthik (ECE 285, UCSD)%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.22\paperwidth,ht=2.2ex,dp=1.2ex,rightskip=0.75cm]{}%
+      \hfill\scriptsize\color{navy}\bfseries\insertframenumber\,/\,\inserttotalframenumber%
+    \end{beamercolorbox}%
+  }%
+}
+
+% Subtle left-accent callout (clean academic style, no heavy rounded borders)
+\newcommand{\accentnote}[2][navy]{%
+  \noindent\begin{tabular}{@{}!{\color{#1}\vrule width 2.2pt}@{\hspace{8pt}}p{\dimexpr\linewidth-11pt\relax}@{}}
+    #2
+  \end{tabular}%
+}
+
+% ==============================================================================
+\begin{document}
+% ==============================================================================
+
+% ------------------------------------------------------------------------------
+% SLIDE 1: TITLE SLIDE (~10s)
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[navy] (current page.south west) rectangle (current page.north east);
+    \fill[gold] ([yshift=0.95cm]current page.south west) rectangle ([yshift=1.02cm]current page.south east);
+  \end{tikzpicture}
+
+  \vspace*{1.55cm}
+  \begin{minipage}{0.95\textwidth}
+    \raggedright
+    {\small\bfseries\color{gold}ECE 285: DEEP GENERATIVE MODELS}\\[0.45cm]
+    {\LARGE\bfseries\color{white}Recovery-Aware RL Fine-Tuning of\\[4pt]
+    Diffusion Policies under Manipulation Disturbances}\\[0.95cm]
+    {\normalsize\color{white}Akshit Shishodia \quad\textbar\quad Kumaran Karthik}\\[0.18cm]
+    {\small\color{rulegray}Department of Electrical and Computer Engineering, UC San Diego}\\[0.45cm]
+    {\footnotesize\color{rulegray}Progress Presentation \quad$\cdot$\quad December 3, 2026}
+  \end{minipage}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 2: PROBLEM & MOTIVATION (~25s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Problem \& Motivation}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.44\textwidth}
+      \vspace{0.05cm}
+      \accentnote[navy]{%
+        {\small\textbf{Research Question:} Can disturbance-aware RL fine-tuning make a pretrained Diffusion Policy recover from \emph{unseen} perturbations while preserving clean nominal performance?}%
+      }
+      \vspace{0.28cm}
+      {\small
+      \begin{itemize}\setlength\itemsep{5pt}
+        \item \textbf{Brittle under shift:} Pretrained Diffusion Policy gets \textbf{99--100\%} on nominal \texttt{Lift}, but drops to \textbf{71\%} under $\ge 3.5$\,cm approach shifts.
+        \item \textbf{Why it fails:} Mid-rollout perturbations push the cube into OOD poses absent from demonstrations; the arm stalls or closes on air.
+        \item \textbf{Two recovery modes:} Fast 1st-pass correction ($\sim$45 steps) vs.\ slow multi-chunk re-grasp ($\sim$105 steps).
+      \end{itemize}}
+
+    \column{0.53\textwidth}
+      \centering
+      \vspace{0.15cm}
+      \includegraphics[width=\linewidth]{figures/phase_disturbance_analysis.png}\\[6pt]
+      {\scriptsize\color{muted}Pretrained baseline $\pi_{\theta_0}$ ($N{=}200$/phase): success drops sharply outside the $\pm 3$\,cm training box, and recovery timing splits bimodally at $t{=}60$.}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 3: RELATED WORK & GAP (~20s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Related Work \& Research Gap}
+  \vspace{0.05cm}
+  \centering
+  {\footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.28}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}l l c c c@{}}
+    \toprule
+    \rowcolor{navy}
+    \color{white}\textbf{Method} & \color{white}\textbf{Core Idea} & \color{white}\textbf{Online OOD Signal} & \color{white}\textbf{No Extra Module} & \color{white}\textbf{Disjoint OOD Test} \\
+    \midrule
+    Diffusion Policy {\scriptsize(Chi et al., '23)} & Conditional DDPM for imitation learning & \color{orangeaccent}No & \color{greenaccent}Yes & \color{orangeaccent}No \\
+    \rowcolor{rowtint}
+    Diffusion-QL {\scriptsize(Wang et al., '23)} & Offline RL; limited to dataset support & \color{orangeaccent}No & \color{greenaccent}Yes & \color{orangeaccent}No \\
+    REACH {\scriptsize(Ke et al., CVPR '26)} & Error detector + negative action prompting & \color{orangeaccent}No & \color{orangeaccent}No & \color{muted}Partial \\
+    \rowcolor{rowtint}
+    MoE-DP {\scriptsize(Cheng et al., '25)} & Phase-routed mixture of experts & \color{orangeaccent}No & \color{orangeaccent}No & \color{muted}Partial \\
+    DPPO {\scriptsize(Ren et al., '24)} & On-policy PPO over denoising chain & \color{greenaccent}Yes & \color{greenaccent}Yes & \color{orangeaccent}No \\
+    \midrule
+    \rowcolor{warmtint}
+    \textbf{\color{orangeaccent}Ours (Recovery DPPO)} & \textbf{Disturbance-stratified, KL-anchored DPPO} & \color{greenaccent}\textbf{Yes} & \color{greenaccent}\textbf{Yes} & \color{greenaccent}\textbf{Yes ($\Xi_{\text{train}} \cap \Xi_{\text{ho}}{=}\emptyset$)} \\
+    \bottomrule
+  \end{tabular}}}
+
+  \vspace{0.42cm}
+  \accentnote[blueaccent]{%
+    {\small\textbf{Takeaway:} Prompting (REACH) and routing (MoE-DP) stay confined to existing BC modes, while offline RL lacks data in failure states. We use DPPO as the engine and test whether \emph{recovery-targeted} online training generalizes to unseen disturbances better than standard nominal RL.}%
+  }
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 4: BACKGROUND — DPPO (~20s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Background: Diffusion Policy Policy Optimization (DPPO)}
+  \centering
+  \vspace{-0.05cm}
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+    envbox/.style={draw=navy, fill=rowtint, rounded corners=3pt, minimum height=0.95cm,
+                   minimum width=2.25cm, align=center, font=\footnotesize\bfseries, line width=0.8pt},
+    denbox/.style={draw=blueaccent, fill=white, rounded corners=3pt, minimum height=0.85cm,
+                   minimum width=1.55cm, align=center, font=\footnotesize, line width=0.7pt},
+    ftbox/.style={draw=orangeaccent, fill=warmtint, rounded corners=3pt, minimum height=0.85cm,
+                  minimum width=1.65cm, align=center, font=\footnotesize\bfseries, line width=0.95pt},
+    arr/.style={-{Stealth[length=5pt]}, line width=0.9pt, color=navy}
+  ]
+    \node[envbox] (st) {State $s_t$\\{\scriptsize $T_o{=}2$ stacked}};
+    \node[denbox, right=0.6cm of st] (ak) {$a_t^K \!\sim\! \mathcal{N}(0,I)$\\{\scriptsize $K{=}100$}};
+    \node[denbox, right=0.45cm of ak, minimum width=1.25cm] (dots) {$\cdots$\\{\scriptsize frozen}};
+    \node[ftbox, right=0.45cm of dots] (akft) {$a_t^k \!\to\! a_t^{k-1}$\\{\scriptsize $k \in \{1..10\}$}};
+    \node[ftbox, right=0.45cm of akft, minimum width=1.45cm] (a0) {Chunk $a_t^0$\\{\scriptsize $16 \times 7$}};
+    \node[envbox, right=0.6cm of a0, draw=greenaccent, fill=greenaccent!8] (env) {Env $\mathcal{M}_\xi$\\{\scriptsize exec $T_a{=}8$}};
+
+    \draw[arr] (st) -- (ak);
+    \draw[arr] (ak) -- (dots);
+    \draw[arr, color=orangeaccent] (dots) -- (akft);
+    \draw[arr, color=orangeaccent] (akft) -- (a0);
+    \draw[arr] (a0) -- (env);
+    \draw[arr, dashed] (env.south) -- ++(0,-0.48) -| node[pos=0.25, below, font=\scriptsize\color{navy}] {Sparse success reward $r_t \in \{0,1\}$, next state $s_{t+1}$ ($\gamma^{t_{\text{succ}}}$ rewards fast recovery)} (st.south);
+
+    \begin{scope}[on background layer]
+      \node[draw=blueaccent!55, dashed, fill=blueaccent!4, rounded corners=4pt,
+            fit=(ak)(a0), inner xsep=7pt, inner ysep=8pt,
+            label={[font=\scriptsize\bfseries\color{blueaccent}, yshift=2pt]above:Inner Denoising MDP: Gaussian steps $\pi_\theta(a^{k-1}\mid a^k, k, s_t) = \mathcal{N}(\mu_\theta, \sigma_k^2 I)$ via 1D U-Net}] {};
+    \end{scope}
+  \end{tikzpicture}}
+
+  \vspace{0.32cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+      {\small\textbf{\color{navy}Two-Level Nested MDP} (Ren et al., 2024):}
+      \vspace{-0.1cm}
+      \[
+        \nabla_\theta J = \mathbb{E}\!\left[\sum_t \sum_{k \in \mathcal{K}_{\text{ft}}} \nabla_\theta \log \pi_\theta(a_t^{k-1} \mid a_t^k, k, s_t)\, A_t\right]
+      \]
+      {\footnotesize Marginal $\pi_\theta(a_t^0 \mid s_t)$ is intractable, but each reverse Gaussian step has an exact closed-form density.}
+
+    \column{0.44\textwidth}
+      {\small\textbf{\color{orangeaccent}Key Ideas Used:}}
+      {\footnotesize
+      \begin{itemize}\setlength\itemsep{5pt}
+        \item \textbf{Shared GAE advantage $A_t$:} Computed per chunk by critic $V_\phi(s_t)$, shared across fine-tuned steps $\mathcal{K}_{\text{ft}}$.
+        \item \textbf{Tail fine-tuning ($\mathcal{K}_{\text{ft}}{=}\{1..10\}$):} Updates only the final 10 denoising steps to refine actions safely.
+        \item \textbf{Variance floor ($\sigma_{\min}{=}0.1$):} Keeps log-prob ratios numerically stable at small $k$.
+      \end{itemize}}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 5: OUR METHOD — SYSTEM OVERVIEW & MODULES (~25s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Our Method: Recovery-Aware DPPO Pipeline}
+  \centering
+  \vspace{-0.05cm}
+  \resizebox{0.98\linewidth}{!}{%
+  \begin{tikzpicture}[
+    mod/.style={draw=navy, fill=rowtint, rounded corners=3pt, text width=3.15cm,
+                minimum height=1.55cm, align=left, inner sep=6pt, line width=0.8pt, font=\footnotesize},
+    arr/.style={-{Stealth[length=5pt]}, line width=0.95pt, color=navy}
+  ]
+    \node[mod, draw=orangeaccent, fill=warmtint] (m1) {%
+      {\bfseries\color{orangeaccent}1. Disturbance Engine}\\[3pt]
+      {\scriptsize Phase-aware shifts (App / Pre)\\40\% nominal + 60\% disturbed}%
+    };
+    \node[mod, right=0.38cm of m1] (m2) {%
+      {\bfseries\color{blueaccent}2. DDPM Rollout}\\[3pt]
+      {\scriptsize 100-step reverse chain\\Logs tail steps $k \in \{1..10\}$}%
+    };
+    \node[mod, right=0.38cm of m2] (m3) {%
+      {\bfseries\color{greenaccent}3. Critic $V_\phi(s_t)$}\\[3pt]
+      {\scriptsize MLP value estimator\\3-iter warm-up before actor}%
+    };
+    \node[mod, right=0.38cm of m3] (m4) {%
+      {\bfseries\color{navy}4. Anchored Update}\\[3pt]
+      {\scriptsize Freeze $\theta_{\text{time}}$ \& anchor $\theta_0$\\KL-regularized PPO step}%
+    };
+
+    \draw[arr] (m1) -- (m2);
+    \draw[arr] (m2) -- (m3);
+    \draw[arr] (m3) -- (m4);
+    \draw[arr, dashed] (m4.south) -- ++(0,-0.42) -| node[pos=0.25, below, font=\scriptsize\color{navy}] {Repeat on-policy ($\theta_{\text{old}} \leftarrow \theta$) for 100 iterations; evaluate on disjoint held-out shell $\Xi_{\text{ho}}$} (m1.south);
+  \end{tikzpicture}}
+
+  \vspace{0.32cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.46\textwidth}
+      {\small\textbf{\color{navy}Why These Design Choices?}}
+      {\footnotesize
+      \begin{itemize}\setlength\itemsep{5pt}
+        \item \textbf{40/60 stratified mix:} Keeps reward gradient on nominal states while focusing learning on recovery.
+        \item \textbf{Freeze $\theta_{\text{time}}$:} Preserves diffusion noise-level semantics; lets FiLM conditioning adapt to OOD poses.
+        \item \textbf{Critic warm-up:} Prevents noisy initial advantages from corrupting the pretrained policy.
+      \end{itemize}}
+
+    \column{0.50\textwidth}
+      {\small\textbf{\color{navy}Disjoint OOD Split ($\Xi_{\text{train}} \cap \Xi_{\text{ho}} = \emptyset$):}}\\[4pt]
+      {\scriptsize
+      \setlength{\tabcolsep}{5pt}
+      \renewcommand{\arraystretch}{1.22}
+      \begin{tabular}{@{}l c c c@{}}
+        \toprule
+        \rowcolor{navy}
+        \color{white}\textbf{Regime} & \color{white}\textbf{$\Delta x, \Delta y$ (cm)} & \color{white}\textbf{$\Delta \psi$ ($^\circ$)} & \color{white}\textbf{Delay} \\
+        \midrule
+        Train Approach & $\pm 4,\; \pm 4$ & $\pm 45$ & 20 st \\
+        \rowcolor{warmtint}
+        \textbf{HO Approach}$^\dagger$ & $\pm 6,\; \pm 6$ & $\pm 90$ & 20 st \\
+        Train Pre-Grasp & $\pm 3,\; \pm 2$ & $\pm 20$ & 0 st \\
+        \rowcolor{warmtint}
+        \textbf{HO Pre-Grasp}$^\dagger$ & $\pm 5,\; \pm 3$ & $\pm 35$ & 5 st \\
+        \bottomrule
+      \end{tabular}\\[4pt]
+      {\color{muted}$^\dagger$Outer-shell sampling: every held-out perturbation exceeds at least one training bound.}}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 6: LOSS FUNCTIONS & OPTIMIZATION (~20s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Method: Losses \& Regularization}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.56\textwidth}
+      {\small\textbf{\color{navy}Total Objective:}}
+      \[
+        L(\theta, \phi) = L_{\text{actor}}(\theta) + c_v L_{\text{critic}}(\phi) + \beta L_{\text{KL}}(\theta)
+      \]
+      \vspace{-0.25cm}
+      {\footnotesize
+      \begin{align*}
+        L_{\text{actor}}(\theta) &= -\mathbb{E}\!\left[\min\!\big(\rho_{t,k} A_t,\; \operatorname{clip}(\rho_{t,k}, 1{-}\varepsilon, 1{+}\varepsilon)\, A_t\big)\right] \\[4pt]
+        L_{\text{KL}}(\theta) &= \mathbb{E}\!\left[\frac{\|\mu_\theta(a_t^k, k, s_t) - \mu_{\theta_0}(a_t^k, k, s_t)\|^2}{2\sigma_k^2}\right] \\[4pt]
+        L_{\text{critic}}(\phi) &= \mathbb{E}\!\left[\big(V_\phi(s_t) - \hat{R}_t\big)^2\right]
+      \end{align*}}
+      \vspace{-0.15cm}
+      {\scriptsize\color{muted}where $\rho_{t,k} = \pi_\theta(a_t^{k-1}\!\mid\! a_t^k, k, s_t)\,\big/\,\pi_{\theta_{\text{old}}}(a_t^{k-1}\!\mid\! a_t^k, k, s_t)$ is the per-step Gaussian ratio.}
+
+    \column{0.41\textwidth}
+      \vspace{0.1cm}
+      {\small\textbf{\color{blueaccent}Role of Each Component}}
+      {\footnotesize
+      \begin{itemize}\setlength\itemsep{7pt}
+        \item \textbf{Per-step PPO clipping ($\varepsilon{=}0.1$):}\\
+          Clips each denoising step individually, avoiding chain-product variance while keeping updates local.
+        \item \textbf{Closed-form KL anchor ($\beta{=}0.01$):}\\
+          Exact Gaussian KL against frozen $\theta_0$; stays active even when PPO clips to prevent nominal forgetting.
+        \item \textbf{Stability guards:}\\
+          Early-stop PPO epochs when $\widehat{\text{KL}} > 0.005$; select best checkpoint by Pareto score ($0.4\,\text{Nom} + 0.3\,\text{HO}_{\text{App}} + 0.3\,\text{HO}_{\text{Pre}}$).
+      \end{itemize}}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 7: RESULTS — COND A, B, C (~35s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Results: Recovery DPPO vs.\ Pretrained \& Nominal DPPO}
+  \centering
+  \vspace{-0.08cm}
+  \includegraphics[width=0.96\linewidth,height=3.80cm,keepaspectratio]{figures/results_abc_slide.png}
+
+  \vspace{0.12cm}
+  {\scriptsize
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.18}
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tabular}{@{}l c c c c c c c@{}}
+    \toprule
+    \rowcolor{navy}
+    \color{white}\textbf{Condition} & \color{white}\textbf{$N$/regime} & \color{white}\textbf{Nominal} & \color{white}\textbf{Train App} & \color{white}\textbf{Train Pre} & \color{white}\textbf{HO App} & \color{white}\textbf{HO Pre} & \color{white}\textbf{Pareto} \\
+    \midrule
+    Cond A: Pretrained BC ($\pi_{\theta_0}$) & 200 & 99.0\% & 82.0\% & 95.0\% & 76.5\% & 89.5\% & 89.4 \\
+    \rowcolor{warmtint}
+    \textbf{Cond C: Recovery DPPO} & \textbf{200} & \textbf{100.0\%} & \textbf{84.5\%} & \textbf{98.5\%} & \textbf{84.0\% ($+7.5$)} & \textbf{99.0\% ($+9.5$)} & \textbf{94.9 ($+5.5$)} \\
+    \rowcolor{rowtint}
+    Cond B: Nominal DPPO \emph{(live, iter 40/100)}$^\star$ & 30 & 100.0\% & 76.7\% & 96.7\% & \color{orangeaccent}\textbf{66.7\% ($-13.3$)} & 93.3\% & 88.0 \\
+    \bottomrule
+  \end{tabular}}}
+
+  \vspace{0.18cm}
+  \accentnote[greenaccent]{%
+    {\footnotesize\textbf{Main Result:} Recovery DPPO cuts HO Pre-Grasp failures by \textbf{90\%} (non-overlapping 95\% CIs) with \textbf{100\% nominal retention}. In contrast, Nominal-Only DPPO \emph{degrades} on HO Approach ($80\% \to 66.7\%$, $^\star$currently at iter 46/100).}%
+  }
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 8: NEXT STEPS & ABLATIONS FOR DEC 13 (~20s)
+% ------------------------------------------------------------------------------
+\begin{frame}{Planned Ablations \& Analysis (Final Report: Dec 13)}
+  \vspace{0.15cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      {\normalsize\bfseries\color{navy}1. Controlled Ablations}\\[6pt]
+      {\small
+      \begin{itemize}\setlength\itemsep{9pt}
+        \item \textbf{Finish Condition B (Nominal DPPO):}\\
+          Complete 100 iters + $N{=}200$ eval to lock in the causal baseline.
+        \item \textbf{Denoising Chain Scope (\texttt{D1a} vs.\ \texttt{D1b}):}\\
+          Tail-3 vs.\ Tail-10 vs.\ Strided-5 across $k \in \{1..96\}$ --- fine polishing vs.\ coarse replanning.
+        \item \textbf{Forgetting \& KL Trade-off (\texttt{D2a}, \texttt{D2b}):}\\
+          Disturbed-only ($\beta{=}0$) and 40/60 mix ($\beta{=}0$) to isolate KL anchoring vs.\ nominal replay.
+      \end{itemize}}
+
+    \column{0.49\textwidth}
+      {\normalsize\bfseries\color{orangeaccent}2. Mechanistic Recovery Probes}\\[6pt]
+      {\small
+      \begin{itemize}\setlength\itemsep{9pt}
+        \item \textbf{Action-Chunk OOD \& Gripper Reopen:}\\
+          Nearest-neighbor distance to demos ($d_{\text{NN}}$) + reopen rate --- \emph{state re-routing vs.\ new recovery actions}.
+        \item \textbf{Per-Step Chain Drift ($k{=}1..99$):}\\
+          Measure where in the reverse chain DPPO shifts Nominal vs.\ OOD states.
+        \item \textbf{Zero-Shot Post-Grasp Slip Transfer:}\\
+          Drop the lifted cube mid-air to test transfer to an unseen failure mode.
+      \end{itemize}}
+  \end{columns}
+
+  \vspace{0.55cm}
+  \centering
+  {\normalsize\bfseries\color{navy}Thank you --- Questions?}
+\end{frame}
+
+% ==============================================================================
+\end{document}
+% ==============================================================================
