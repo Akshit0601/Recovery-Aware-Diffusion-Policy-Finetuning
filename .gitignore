@@ -24,3 +24,5 @@ results/test_dppo_checkpoints/
 *.pt
 *.csv
 results*
+slidedeck/*
+.vscode
