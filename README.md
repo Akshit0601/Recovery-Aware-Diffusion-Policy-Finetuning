@@ -14,12 +14,22 @@ Reproducible environment for evaluating and training Diffusion Policies on the R
 
 ---
 
+## Pretrained Weights
+
+All model weights (the pretrained Diffusion Policy checkpoint and the DPPO fine-tuned checkpoints) are available here:
+
+**https://drive.google.com/drive/folders/1Pcg1mpXnFWoyuf0owa8kNEBvFHDL6gdU?usp=sharing**
+
+Download them and place the files at the paths referenced in [`config/run_diffusion_policy.yaml`](config/run_diffusion_policy.yaml) and [`config/train_dppo.yaml`](config/train_dppo.yaml). The pretrained checkpoint is gitignored, so it will not be in the clone.
+
+---
+
 ## Quickstart Installation
 
 1. **Clone the repository**:
    ```bash
-   git clone <repo_url>
-   cd dp_env
+   git clone https://github.com/Akshit0601/Recovery-Aware-Diffusion-Policy-Finetuning.git
+   cd Recovery-Aware-Diffusion-Policy-Finetuning
    ```
 
 2. **Sync the environment** (single command):
@@ -70,8 +80,9 @@ because robosuite is installed from a GitHub commit.
    pip check
    ```
 
-4. **Copy the pretrained checkpoint.** It is gitignored; see the rsync command in
-   [section 5](#5-dppo-recovery-fine-tuning-server--headless).
+4. **Copy the pretrained checkpoint.** It is gitignored. Download it from the
+   [Google Drive weights folder](https://drive.google.com/drive/folders/1Pcg1mpXnFWoyuf0owa8kNEBvFHDL6gdU?usp=sharing),
+   or see the rsync command in [section 5](#5-dppo-recovery-fine-tuning-server--headless).
 
 **Troubleshooting**
 
@@ -147,16 +158,14 @@ Then run directly:
 uv run python -m src.eval_workspace_heatmap
 ```
 
-
-
-
 ---
 
 ### 5. DPPO Recovery Fine-Tuning (server / headless)
 Details of the method are in [`fine_tune.md`](fine_tune.md); hyperparameters live in [`config/train_dppo.yaml`](config/train_dppo.yaml).
 
-**One-time setup on the server.** The pretrained checkpoint is gitignored, so copy it over to the same relative path
-(`weights.pretrained_checkpoint` is resolved relative to the repo root):
+**One-time setup on the server.** The pretrained checkpoint is gitignored. Download it from the
+[Google Drive weights folder](https://drive.google.com/drive/folders/1Pcg1mpXnFWoyuf0owa8kNEBvFHDL6gdU?usp=sharing),
+or copy it from your local machine, to the same relative path (`weights.pretrained_checkpoint` is resolved relative to the repo root):
 ```bash
 rsync -av robomimic/diffusion_policy_trained_models/test/20261024164824/models/model_epoch_150_low_dim_v15_success_1.0.pth \
   <server>:<repo>/robomimic/diffusion_policy_trained_models/test/20261024164824/models/
